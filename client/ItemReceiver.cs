@@ -503,8 +503,8 @@ public class ItemReceiver
                 sabotageLinesSecondary.Add("PRESSURE DROPS IN SEVERAL CRITICAL SYSTEMS DETECTED");
                 sabotageLinesSecondary.Add("----------------------------------------------------");
                 
-                TeleprinterHelper.printTextOnPrimary(sabotageLinesPrimary, Teleprinter.TeleprinterAlarmState.High);
-                TeleprinterHelper.printTextOnSecondary(sabotageLinesSecondary, Teleprinter.TeleprinterAlarmState.High);
+                TeleprinterHelper.printTextOnTeleprinter(sabotageLinesPrimary, TeleprinterType.Primary, Teleprinter.TeleprinterAlarmState.High);
+                TeleprinterHelper.printTextOnTeleprinter(sabotageLinesSecondary, TeleprinterType.Secondary, Teleprinter.TeleprinterAlarmState.High);
                 
                 break;
             }
