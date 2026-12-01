@@ -17,11 +17,6 @@ namespace APNestClient;
 
 public class ItemReceiver
 {
-    private const float CBT_DEFAULT_TIME = 300f;
-    private const string CB_DEFAULT_ID = "APArtillery";
-    private const int VALVE_SABOTAGE_MIN = 2;
-    private const int VALVE_SABOTAGE_MAX = 5;
-
     // only keeps a few entries for traps, that can only be triggered once per mission
     // originally debugging for Issue #22, but good nonetheless as to not make it too repetitive
     // I imagine starting every mission with closing valves and starting the engine gets old fast
@@ -388,124 +383,18 @@ public class ItemReceiver
             }
             case "TrapCounterBattery":
             {
-                // Not every mission has a CounterBatteryTimer instance, it's only instantiated by
-                // the mission's own State_StartTimer node once that node's trigger fires.
-                // Interestingly enough, mission 1 and 3 don't have the node at all, while mission 2 does for some reason
-                // (maybe mission 2 was originally planned as the CB introduction? Who knows).
-                // This method spawns it ourselves if the node exists but hasn't fired yet.
-                // if the game's own trigger fires later in the same mission,
-                // CBTimerDuplicationHandler (Harmony patch on State_StartTimer.OnEnter) destroys whichever instance
-                // goes stale so only one timer survives.
-                CounterBatteryTimer cbtInstance = CBHelper.GetOrSpawnCbtTimer();
-                cbtInstance.AddTime(CBT_DEFAULT_TIME);
-                
-                Il2CppSystem.Random spawnRand = new();
-                Zone spawnZone = MissionUtil.RandomZone(EntityRoles.Enemy);
-                GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-                Vector3 pos = gridRef.GetLocation(FireMission.Instance.GetGridBounds());
-
-                MapEntity artyEntity = FireMission.Instance.CreateMapEntity(
-                    CB_DEFAULT_ID,
-                    new TextIdentifier("APArtillery"),
-                    0,
-                    pos,
-                    EntityRoles.Artillery | EntityRoles.Enemy,
-                    1,
-                    0,
-                    1,
-                    MapEntityStates.None,
-                    "Enemy Field Artillery"
-                );
-                FireMission.Instance.RegisterMapEntity(artyEntity);
-
-                List<string> cbtLinesPrimary = new List<string>();
-                List<string> cbtLinesSecondary = new List<string>();
-                
-                cbtLinesPrimary.Add("COUNTER BATTERY");
-                cbtLinesPrimary.Add("COUNTER BATTERY");
-                cbtLinesPrimary.Add("COUNTER BATTERY");
-                
-                cbtLinesSecondary.Add("------------------------------------");
-                cbtLinesSecondary.Add("ENEMY ARTILLERY SPOTTED IN SECTOR " + gridRef.Location);
-                cbtLinesSecondary.Add("------------------------------------");
-
-                TeleprinterHelper.printTextOnTeleprinter(
-                    cbtLinesPrimary,
-                    TeleprinterType.Primary,
-                    Teleprinter.TeleprinterAlarmState.High
-                );
-                TeleprinterHelper.printTextOnTeleprinter(
-                    cbtLinesSecondary,
-                    TeleprinterType.Secondary,
-                    Teleprinter.TeleprinterAlarmState.High
-                );
-                
-                cbtInstance.StartTimer();
-
+               TrapHandler.HandleCounterBatteryTrap();
                 break;
             }
             case "TrapSabotage":
             {
-                // bail out on those two missions, since the right gun valves cannot be repaired.
-                if (TutorialGuard.IsTutorial())
-                {
-                    throw new NullReferenceException("valves on right gun cannot be repaired in Mission 1 or 2");
-                }
-                
-                DieselEngineController engine = Object.FindFirstObjectByType<DieselEngineController>();
-
-                if (!engine.EnginesRunning)
-                {
-                    throw new NullReferenceException("Engine is off already");
-                }
-
                 if (_sabotageThisMission)
                 {
-                    throw new NullReferenceException("Sabotaged already");
+                    throw new ItemDeferredException("Sabotaged already");
                 }
                 
-                DieselEngineStateRelay relay = Object.FindFirstObjectByType<DieselEngineStateRelay>();
-                if (relay == null)
-                {
-                    throw new NullReferenceException("DieselEngineStateRelay not found");
-                }
-
-                // pick the valves before changing any state, so a failure doesn't leave a half-applied sabotage
-                Random rand = new();
-                int numOfSabotagedValves = rand.Next(VALVE_SABOTAGE_MIN, VALVE_SABOTAGE_MAX + 1);// + 1 because it's excluding
-                System.Collections.Generic.List<ValveController> valves = new();
-                for (int i = 0; i < numOfSabotagedValves; i++)
-                {
-                    ValveController valve = HighPressureSystemManager.GetRandomRegisteredValveAcrossAllSystems();
-                    if (valve == null)
-                    {
-                        throw new NullReferenceException("No valid registered valve found");
-                    }
-                    valves.Add(valve);
-                }
-
+                TrapHandler.HandleSabotageTrap();
                 _sabotageThisMission = true;
-                relay.ForceEngineOff();
-                foreach (ValveController valve in valves)
-                {
-                    valve.DamageValve();
-                }
-                
-                List<string> sabotageLinesPrimary = new();
-                List<string> sabotageLinesSecondary = new();
-                
-                sabotageLinesPrimary.Add("SABOTAGE");
-                sabotageLinesPrimary.Add("SABOTAGE");
-                sabotageLinesPrimary.Add("SABOTAGE");
-                sabotageLinesSecondary.Add("----------------------------------------------------");
-                sabotageLinesSecondary.Add("ANTI-MONARCHISTS HAVE SABOTAGED YOUR IRON NEST");
-                sabotageLinesSecondary.Add("ENGINES HAVE BEEN DISABLED");
-                sabotageLinesSecondary.Add("PRESSURE DROPS IN SEVERAL CRITICAL SYSTEMS DETECTED");
-                sabotageLinesSecondary.Add("----------------------------------------------------");
-                
-                TeleprinterHelper.printTextOnTeleprinter(sabotageLinesPrimary, TeleprinterType.Primary, Teleprinter.TeleprinterAlarmState.High);
-                TeleprinterHelper.printTextOnTeleprinter(sabotageLinesSecondary, TeleprinterType.Secondary, Teleprinter.TeleprinterAlarmState.High);
-                
                 break;
             }
         }
