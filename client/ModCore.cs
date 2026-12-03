@@ -1,5 +1,4 @@
 using APNestClient.ModLoader;
-using UnityEngine.InputSystem;
 
 namespace APNestClient
 {
@@ -24,7 +23,7 @@ namespace APNestClient
             _debugMode = config.DebugMode;
             if (_debugMode)
             {
-                Logger.Warning("Debug mode enabled: F10 finishes the current mission with all Gold medals.");
+                DebugTools.Init(_itemReceiver);
             }
 
             MissionCompleteChecks.LocationCompleted += name => _apSession.SendLocationChecks(new []{name});
@@ -49,7 +48,7 @@ namespace APNestClient
 
             if (_debugMode)
             {
-                DebugFinishMission.PollHotkey();
+                DebugTools.PollHotkey();
             }
         }
     }
