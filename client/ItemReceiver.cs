@@ -4,6 +4,7 @@ using System.IO;
 using Il2CppInterop.Runtime;
 using Il2CppSystem.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using KeyNotFoundException = System.Collections.Generic.KeyNotFoundException;
 using Logger = APNestClient.ModLoader.Logger;
 using Object = UnityEngine.Object;
@@ -38,6 +39,8 @@ public class ItemReceiver
     // while draining, re-queued items are only written to disk once at the end of the drain to conserve resources
     private bool _draining;
     private int _droppedDuringDrain;
+
+    private static UnityAction _pendingMoveFinished;
 
     public ItemReceiver()
     {
@@ -499,94 +502,79 @@ public class ItemReceiver
             {
                 PunchcardDefinitionV2 emergencyMoveCard = GetPunchcardDefinition("MoveZone");
 
-                LocationSelection moveTarget = null;
+                State_MoveTurret moveNode = null;
                 foreach (Node node in emergencyMoveCard.Graph.nodes)
                 {
-                    State_MoveTurret moveCandidate = node.TryCast<State_MoveTurret>();
-                    if (moveCandidate != null)
+                    moveNode = node.TryCast<State_MoveTurret>();
+                    if (moveNode != null)
                     {
-                        moveTarget = moveCandidate.LocationToMoveTo;
                         break;
                     }
                 }
 
-                if (moveTarget == null)
+                if (moveNode == null || moveNode.LocationToMoveTo == null)
                 {
                     Logger.Warning("Could not find Move Turret Node (MoveZone)");
                     break;
                 }
 
+                LocationSelection moveTarget = moveNode.LocationToMoveTo;
+                Vector3[] gridBounds = FireMission.Instance.GetGridBounds();
+                Vector3 targetPos;
+
                 if (moveTarget.LocationType == LocationSelection.LocationTypes.Relative
                     && moveTarget.RelativeTo == LocationSelection.RelativeReferenceTypes.Self
                     && moveTarget.RelativeDirection == LocationSelection.RelativeDirections.RandomInRadius)
                 {
-                    float minDistance = moveTarget.DistanceMin.Get(null);
-                    float maxDistance = moveTarget.DistanceMax.Get(null);
+                    MapEntity self = new MapEntity();
+                    self.Position = TurretController.Instance.transform.localPosition;
 
-                    Vector3 currentPos = TurretController.Instance.transform.position;
-                    float angleRad = UnityEngine.Random.Range(0f, 360f) * Mathf.Deg2Rad;
-                    float distance = UnityEngine.Random.Range(minDistance, maxDistance);
-                    Vector3 offset = new Vector3(Mathf.Cos(angleRad) * distance, 0f, Mathf.Sin(angleRad) * distance);
-                    Vector3 targetPos = GridReference.ClampToGridBounds(currentPos + offset, FireMission.Instance.GetGridBounds());
-
-                    TurretController.Instance.MoveTurret(targetPos);
-
-                    foreach (Node node in emergencyMoveCard.Graph.nodes)
+                    GridReference target = moveTarget.Resolve(FireMission.Instance, self, null, MissionManager.Instance.CurrentMission, gridBounds);
+                    targetPos = target.GetLocation(gridBounds, moveTarget.UseFuzzyLocation);
+                }
+                else if (moveTarget.LocationType == LocationSelection.LocationTypes.Zone)
+                {
+                    Zone targetZone = null;
+                    foreach (Zone zone in MissionManager.Instance.CurrentMission.Zones)
                     {
-                        State_TeleprinterText teleprinterNode = node.TryCast<State_TeleprinterText>();
-                        if (teleprinterNode != null)
+                        if (zone.ID == moveTarget.ZoneID)
                         {
-                            SubmitTeleprinterReport(teleprinterNode, "");
+                            targetZone = zone;
+                            break;
                         }
                     }
 
-                    break;
-                }
-
-                if (moveTarget.LocationType == LocationSelection.LocationTypes.Relative)
-                {
-                    Logger.Warning(
-                        "Emergency Move card uses unsupported Relative config: RelativeTo="
-                        + moveTarget.RelativeTo + " RelativeDirection=" + moveTarget.RelativeDirection);
-                    break;
-                }
-
-                if (moveTarget.LocationType != LocationSelection.LocationTypes.Zone)
-                {
-                    Logger.Warning("Emergency Move card uses unsupported LocationType: " + moveTarget.LocationType);
-                    break;
-                }
-
-                Zone targetZone = null;
-                foreach (Zone zone in MissionManager.Instance.CurrentMission.Zones)
-                {
-                    if (zone.ID == moveTarget.ZoneID)
+                    if (targetZone == null)
                     {
-                        targetZone = zone;
+                        Logger.Warning("Could not find Zone '" + moveTarget.ZoneID + "' for Emergency Move");
                         break;
                     }
-                }
 
-                if (targetZone == null)
+                    GridReference moveGridRef = targetZone.GetRandomGridPosition(new Il2CppSystem.Random());
+                    targetPos = moveGridRef.GetLocation(gridBounds);
+                }
+                else
                 {
-                    Logger.Warning("Could not find Zone '" + moveTarget.ZoneID + "' for Emergency Move");
+                    Logger.Warning(
+                        "Emergency Move card uses unsupported location config: LocationType=" + moveTarget.LocationType
+                        + " RelativeTo=" + moveTarget.RelativeTo + " RelativeDirection=" + moveTarget.RelativeDirection);
                     break;
                 }
 
-                Il2CppSystem.Random moveRand = new();
-                GridReference moveGridRef = targetZone.GetRandomGridPosition(moveRand);
-                Vector3 movePos = moveGridRef.GetLocation(FireMission.Instance.GetGridBounds());
+                // the card's teleprinter text resolves the turret position at print time, so register callback,
+                // that fires on arrival to print the new position 
+                System.Collections.Generic.HashSet<IntPtr> finishReports = CollectFinishReports(moveNode);
 
-                TurretController.Instance.MoveTurret(movePos);
+                TurretController.Instance.MoveTurret(targetPos);
+                CounterBatteryTimer.Instance?.PauseTimer();
 
-                foreach (Node node in emergencyMoveCard.Graph.nodes)
+                SubmitCardReports(emergencyMoveCard, finishReports, false);
+
+                RunOnceOnTurretFinishMove(() =>
                 {
-                    State_TeleprinterText teleprinterNode = node.TryCast<State_TeleprinterText>();
-                    if (teleprinterNode != null)
-                    {
-                        SubmitTeleprinterReport(teleprinterNode, "");
-                    }
-                }
+                    CounterBatteryTimer.Instance?.UnpauseTimer();
+                    SubmitCardReports(emergencyMoveCard, finishReports, true);
+                });
 
                 break;
             }
@@ -740,5 +728,59 @@ public class ItemReceiver
         _drainedMissionGeneration = generation;
         _sabotageThisMission = false;
         DrainQueue();
+    }
+
+    // Teleprinter nodes reachable from the move node's OnFinishedMoving exit (following their To chain).
+    private static System.Collections.Generic.HashSet<IntPtr> CollectFinishReports(State_MoveTurret moveNode)
+    {
+        System.Collections.Generic.HashSet<IntPtr> finishReports = new();
+        StateNode current = moveNode.GetConnectedNode<StateNode>("OnFinishedMoving");
+        while (current != null && finishReports.Add(current.Pointer))
+        {
+            State_TeleprinterText teleprinterNode = current.TryCast<State_TeleprinterText>();
+            current = teleprinterNode?.GetConnectedNode<StateNode>("To");
+        }
+
+        if (finishReports.Count == 0)
+        {
+            Logger.Warning("Emergency Move: no OnFinishedMoving connection found, printing all reports immediately");
+        }
+
+        return finishReports;
+    }
+
+    private static void SubmitCardReports(PunchcardDefinitionV2 card, System.Collections.Generic.HashSet<IntPtr> finishReports, bool onFinish)
+    {
+        foreach (Node node in card.Graph.nodes)
+        {
+            State_TeleprinterText teleprinterNode = node.TryCast<State_TeleprinterText>();
+            if (teleprinterNode != null && finishReports.Contains(teleprinterNode.Pointer) == onFinish)
+            {
+                SubmitTeleprinterReport(teleprinterNode, "");
+            }
+        }
+    }
+
+    private static void RunOnceOnTurretFinishMove(System.Action callback)
+    {
+        UnityEvent moveFinished = TurretController.Instance.OnTurretFinishMove;
+
+        if (_pendingMoveFinished != null)
+        {
+            moveFinished.RemoveListener(_pendingMoveFinished);
+        }
+
+        _pendingMoveFinished = (UnityAction)(() =>
+        {
+            moveFinished.RemoveListener(_pendingMoveFinished);
+            _pendingMoveFinished = null;
+            if (!MissionReadyGuard.IsReady())
+            {
+                return;
+            }
+
+            callback();
+        });
+        moveFinished.AddListener(_pendingMoveFinished);
     }
 }
