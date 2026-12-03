@@ -5,7 +5,7 @@ using HarmonyLib;
 
 namespace APNestClient;
 
-[HarmonyPatch(typeof(MissionManager), "MarkMissionComplete")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionComplete), new []{ typeof(bool), typeof(MapEntity) })]
 public class MissionCompleteChecks
 {
     public static event Action<string> LocationCompleted;

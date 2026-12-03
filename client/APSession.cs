@@ -217,9 +217,9 @@ public class APSession
 
     public void SendLocationChecks(string[] locationNames)
     {
-        Logger.Msg("Sending location checks to Archipelago");
         if (_connectionState == APConnectionState.Connected)
         {
+            Logger.Msg($"Trying to send {locationNames.Length} location checks to Archipelago");
             long[] locationIDs = APNamesToIDs(locationNames);
             
             _session.Locations.CompleteLocationChecksAsync(locationIDs).ContinueWith(t =>
@@ -237,7 +237,7 @@ public class APSession
                     {
                         foreach (var locationName in locationNames)
                         {
-                            Logger.Msg("Sending Location: " + locationName);
+                            Logger.Msg("Sent Location: " + locationName);
                         }
                     }
                     
