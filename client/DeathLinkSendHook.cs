@@ -4,7 +4,7 @@ using Logger = APNestClient.ModLoader.Logger;
 
 namespace APNestClient;
 
-[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed))]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed), new []{ typeof(bool), typeof(MapEntity) })]
 public class DeathLinkSendHook
 {
     public static event Action MissionFailed;
