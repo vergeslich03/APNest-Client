@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using APNestClient.Data;
 using APNestClient.ModLoader;
 using HarmonyLib;
@@ -7,6 +8,8 @@ using HarmonyLib;
 namespace APNestClient;
 
 [HarmonyPatch(typeof(MissionManager), "FinishMission")]
+[SuppressMessage("ReSharper", "UnusedMember.Local")]
+[SuppressMessage("ReSharper", "InconsistentNaming")]
 public class MedalAchievedChecks
 {
     public static event Action<string> LocationCompleted;

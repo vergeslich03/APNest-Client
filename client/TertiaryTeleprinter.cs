@@ -1,4 +1,3 @@
-using System;
 using Il2CppSystem.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -9,7 +8,7 @@ namespace APNestClient;
 
 public static class TertiaryTeleprinter
 {
-    // register the clone as it's own printer (so no overlap with one of the others occurs
+    // register the clone as its own printer (so no overlap with one of the others occurs
     public const Teleprinter.Teleprinters Type = (Teleprinter.Teleprinters)2;
 
     private const string PaperName = "Text Logger Collider";
@@ -32,6 +31,8 @@ public static class TertiaryTeleprinter
     private static Transform _rig;
     private static Transform _orders;
     private static int _lastAttemptGeneration = -1;
+    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int StencilComp = Shader.PropertyToID("_StencilComp");
 
     public static Teleprinter Printer => _printer != null ? _printer : null;
 
@@ -68,7 +69,7 @@ public static class TertiaryTeleprinter
             return;
         }
 
-        Printer.SubmitLines(Il2CppSystem.Guid.NewGuid().ToString(), lines.Cast<IEnumerable<string>>(), null, false);
+        Printer.SubmitLines(Il2CppSystem.Guid.NewGuid().ToString(), lines.Cast<IEnumerable<string>>());
     }
 
     private static void Create()
@@ -202,8 +203,8 @@ public static class TertiaryTeleprinter
         float left = pos.x + scale.x / 2f;
         float width = scale.x + PaperExtraWidth;
 
-        t.localScale = new Vector3(width, scale.y, PaperThickness);
-        t.localPosition = new Vector3(left - width / 2f, pos.y, orders.localPosition.z - PaperGap - PaperThickness / 2f);
+        t.localScale = new(width, scale.y, PaperThickness);
+        t.localPosition = new(left - width / 2f, pos.y, orders.localPosition.z - PaperGap - PaperThickness / 2f);
 
         MeshRenderer r = paper.GetComponent<MeshRenderer>();
         if (r == null)
@@ -212,11 +213,11 @@ public static class TertiaryTeleprinter
             return;
         }
 
-        Material m = new Material(r.sharedMaterial);
+        Material m = new(r.sharedMaterial);
         m.name = "AP Paper";
-        if (m.HasProperty("_BaseColor"))
+        if (m.HasProperty(BaseColor))
         {
-            m.SetColor("_BaseColor", PaperColor);
+            m.SetColor(BaseColor, PaperColor);
         }
         r.sharedMaterial = m;
         r.enabled = true;
@@ -253,7 +254,7 @@ public static class TertiaryTeleprinter
     private static void DisableStencilMask(TMP_Text text)
     {
         Material shared = text.fontSharedMaterial;
-        if (shared == null || !shared.HasProperty("_StencilComp"))
+        if (shared == null || !shared.HasProperty(StencilComp))
         {
             Logger.Warning("Tertiary teleprinter: font material has no stencil, leaving it as is");
             return;
@@ -261,7 +262,7 @@ public static class TertiaryTeleprinter
 
         Material unmasked = new Material(shared);
         unmasked.name = shared.name + " (AP unmasked)";
-        unmasked.SetFloat("_StencilComp", StencilCompareAlways);
+        unmasked.SetFloat(StencilComp, StencilCompareAlways);
         text.fontSharedMaterial = unmasked;
     }
 

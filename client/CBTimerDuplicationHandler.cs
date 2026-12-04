@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
 namespace APNestClient;
@@ -6,9 +7,12 @@ namespace APNestClient;
 // this is needed, because I spawn a new instance of the CBTimer, which means, if the game spawns one, there are two
 // instances of the Timer now. So if that happens I destroy my version and run everything through the game's.
 [HarmonyPatch(typeof(State_StartTimer), "OnEnter")]
+[SuppressMessage("ReSharper", "UnusedMember.Global")]
+[SuppressMessage("ReSharper", "UnusedParameter.Global")]
+[SuppressMessage("ReSharper", "InconsistentNaming")]
 public class CBTimerDuplicationHandler
 {
-    private static CounterBatteryTimer _cbTimer = null;
+    private static CounterBatteryTimer _cbTimer;
     
     public static bool Prefix(State_StartTimer __instance)
     {

@@ -19,42 +19,42 @@ public class ItemReceiver
     // only keeps a few entries for traps, that can only be triggered once per mission
     // originally debugging for Issue #22, but good nonetheless as to not make it too repetitive
     // I imagine starting every mission with closing valves and starting the engine gets old fast
-    private const int ONCE_PER_MISSION_TRAP_QUEUE_LIMIT = 3;
-    private static readonly System.Collections.Generic.HashSet<string> oncePerMissionTraps = new() { "TrapSabotage" };
+    private const int OncePerMissionTrapQueueLimit = 3;
+    private static readonly System.Collections.Generic.HashSet<string> OncePerMissionTraps = new() { "TrapSabotage" };
     
     
-    private string itemQueueFile;
-    private readonly object itemQueueLock = new();
+    private string _itemQueueFile;
+    private readonly object _itemQueueLock = new();
 
-    private readonly System.Collections.Generic.IReadOnlyDictionary<string, ItemInfo> items;
+    private readonly System.Collections.Generic.IReadOnlyDictionary<string, ItemInfo> _items;
 
-    private ConcurrentQueue<string> itemQueue = new();
-    private int drainedMissionGeneration;
+    private ConcurrentQueue<string> _itemQueue = new();
+    private int _drainedMissionGeneration;
 
-    private bool sabotageThisMission;
+    private bool _sabotageThisMission;
 
     // while draining, re-queued items are only written to disk once at the end of the drain to conserve resources
-    private bool draining;
-    private int droppedDuringDrain;
+    private bool _draining;
+    private int _droppedDuringDrain;
 
     public ItemReceiver()
     {
-        itemQueueFile = Path.Combine(APSession.DataDirectory, "ItemQueue.txt");
+        _itemQueueFile = Path.Combine(APSession.DataDirectory, "ItemQueue.txt");
 
-        items = DataHolders.ItemsByApName;
+        _items = DataHolders.ItemsByApName;
         
-        APSession.ItemReceived += itemName => processAPItem(itemName);
-        APSession.SeedChanged += clearQueue;
+        APSession.ItemReceived += itemName => ProcessAPItem(itemName);
+        APSession.SeedChanged += ClearQueue;
 
-        if (!File.Exists(itemQueueFile))
+        if (!File.Exists(_itemQueueFile))
         {
-            File.Create(itemQueueFile).Close();
+            File.Create(_itemQueueFile).Close();
         }
 
         int dropped = 0;
-        foreach (string queuedItem in File.ReadAllLines(itemQueueFile))
+        foreach (string queuedItem in File.ReadAllLines(_itemQueueFile))
         {
-            if (!tryEnqueue(queuedItem))
+            if (!TryEnqueue(queuedItem))
             {
                 dropped++;
             }
@@ -63,22 +63,22 @@ public class ItemReceiver
         if (dropped > 0)
         {
             Logger.Warning("Dropped " + dropped + " surplus once-per-mission traps from the Item Queue");
-            File.WriteAllLines(itemQueueFile, itemQueue);
+            File.WriteAllLines(_itemQueueFile, _itemQueue);
         }
     }
 
     // enqueues the item unless it is a once-per-mission trap that is already queued often enough
-    private bool tryEnqueue(string apItemName)
+    private bool TryEnqueue(string apItemName)
     {
-        if (items.ContainsKey(apItemName))
+        if (_items.ContainsKey(apItemName))
         {
-            string gameId = items[apItemName].GameId;
+            string gameId = _items[apItemName].GameId;
 
-            if (oncePerMissionTraps.Contains(gameId))
+            if (OncePerMissionTraps.Contains(gameId))
             {
                 int alreadyQueued = 0;
                 // ReSharper disable once InconsistentlySynchronizedField
-                foreach (string queuedItem in itemQueue)
+                foreach (string queuedItem in _itemQueue)
                 {
                     if (queuedItem == apItemName)
                     {
@@ -86,85 +86,85 @@ public class ItemReceiver
                     }
                 }
 
-                if (alreadyQueued >= ONCE_PER_MISSION_TRAP_QUEUE_LIMIT)
+                if (alreadyQueued >= OncePerMissionTrapQueueLimit)
                 {
                     return false;
                 }   
             }
         }
         // ReSharper disable once InconsistentlySynchronizedField
-        itemQueue.Enqueue(apItemName);
+        _itemQueue.Enqueue(apItemName);
         
         return true;
     }
 
-    private void clearQueue()
+    private void ClearQueue()
     {
-        lock (itemQueueLock)
+        lock (_itemQueueLock)
         {
-            itemQueue.Clear();
-            File.WriteAllLines(itemQueueFile, itemQueue);
+            _itemQueue.Clear();
+            File.WriteAllLines(_itemQueueFile, _itemQueue);
         }
 
         Logger.Msg("Item Queue cleared for new seed.");
     }
 
-    private void drainQueue()
+    private void DrainQueue()
     {
         // only process what was queued before this drain started. Items that cannot be handled yet
         // are re-enqueued by ProcessAPItem, and must wait for the next mission instead of being dequeued again in the same loop.
         
         // ReSharper disable once InconsistentlySynchronizedField
-        int itemsToProcess = itemQueue.Count;
+        int itemsToProcess = _itemQueue.Count;
         
-        draining = true;
-        droppedDuringDrain = 0;
+        _draining = true;
+        _droppedDuringDrain = 0;
         try
         {
             // ReSharper disable once InconsistentlySynchronizedField
-            for (int i = 0; i < itemsToProcess && itemQueue.TryDequeue(out string itemName); i++)
+            for (int i = 0; i < itemsToProcess && _itemQueue.TryDequeue(out string itemName); i++)
             {
-                processAPItem(itemName);
+                ProcessAPItem(itemName);
             }
         }
         finally
         {
-            draining = false;
+            _draining = false;
         }
 
-        if (droppedDuringDrain > 0)
+        if (_droppedDuringDrain > 0)
         {
-            Logger.Warning("Dropped " + droppedDuringDrain + " surplus once-per-mission traps from the Item Queue");
+            Logger.Warning("Dropped " + _droppedDuringDrain + " surplus once-per-mission traps from the Item Queue");
         }
 
-        lock (itemQueueLock)
+        lock (_itemQueueLock)
         {
-            File.WriteAllLines(itemQueueFile, itemQueue);
+            File.WriteAllLines(_itemQueueFile, _itemQueue);
         }
     }
 
-    public void processAPItem(string apItemName)
+    public void ProcessAPItem(string apItemName)
     {
         try
         {
-            string itemName = items[apItemName].GameId;
+            string itemName = _items[apItemName].GameId;
 
             Logger.Msg("Received Item: " + apItemName);
 
             
             if (itemName.StartsWith("Spawn"))
             {
-                handleSpawnItem(itemName);
+                HandleSpawnItem(itemName);
                 return;
             }
 
             if (itemName.StartsWith("Trap"))
             {
-                handleTrapItem(itemName);
+                HandleTrapItem(itemName);
                 return;
             }
 
-            handlePunchcardItem(itemName);
+            HandlePunchcardItem(itemName);
         }
         catch (KeyNotFoundException)
         {
@@ -176,32 +176,32 @@ public class ItemReceiver
         }
         catch (NullReferenceException)
         {
-            if (!tryEnqueue(apItemName))
+            if (!TryEnqueue(apItemName))
             {
-                if (draining)
+                if (_draining)
                 {
-                    droppedDuringDrain++;
+                    _droppedDuringDrain++;
                 }
                 else
                 {
-                    Logger.Warning("Dropped '" + apItemName + "', already queued " + ONCE_PER_MISSION_TRAP_QUEUE_LIMIT + " times");
+                    Logger.Warning("Dropped '" + apItemName + "', already queued " + OncePerMissionTrapQueueLimit + " times");
                 }
                 return;
             }
 
-            if (draining)
+            if (_draining)
             {
                 return;
             }
 
-            lock (itemQueueLock)
+            lock (_itemQueueLock)
             {
-                File.WriteAllLines(itemQueueFile, itemQueue);
+                File.WriteAllLines(_itemQueueFile, _itemQueue);
             }
         }
     }
 
-    private void handlePunchcardItem(string punchcardName)
+    private void HandlePunchcardItem(string punchcardName)
     {
         Logger.Msg("Processing Punchcard: " + punchcardName);
 
@@ -233,7 +233,7 @@ public class ItemReceiver
         GeneralUtil.RefreshMapCards();
     }
 
-    private void handleSpawnItem(string spawnName)
+    private void HandleSpawnItem(string spawnName)
     {
         switch (spawnName)
         {
@@ -344,7 +344,7 @@ public class ItemReceiver
         }
     }
 
-    private void handleTrapItem(string trapName)
+    private void HandleTrapItem(string trapName)
     {
         // most of the traps either don't work in or break mission 1 and 2, so skip traps for those 
         if (TutorialGuard.IsTutorial())
@@ -378,29 +378,29 @@ public class ItemReceiver
             }
             case "TrapSabotage":
             {
-                if (sabotageThisMission)
+                if (_sabotageThisMission)
                 {
                     throw new ItemDeferredException("Sabotaged already");
                 }
                 
                 TrapHandler.HandleSabotageTrap();
-                sabotageThisMission = true;
+                _sabotageThisMission = true;
                 break;
             }
         }
     }
 
     // drains the item queue once per mission, as soon as that mission is fully initialized
-    public void processPendingMissionLoad()
+    public void ProcessPendingMissionLoad()
     {
         int generation = MissionReadyGuard.MissionGeneration;
-        if (generation == drainedMissionGeneration || !MissionReadyGuard.IsReady())
+        if (generation == _drainedMissionGeneration || !MissionReadyGuard.IsReady())
         {
             return;
         }
 
-        drainedMissionGeneration = generation;
-        sabotageThisMission = false;
-        drainQueue();
+        _drainedMissionGeneration = generation;
+        _sabotageThisMission = false;
+        DrainQueue();
     }
 }

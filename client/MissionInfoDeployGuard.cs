@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
@@ -7,6 +8,8 @@ namespace APNestClient;
 // Blocks the "start mission" button if it is for some reason accessible.
 // Unlocks when required Items have been acquired
 [HarmonyPatch(typeof(MissionInfoDisplay), "ActivateMission")]
+[SuppressMessage("ReSharper", "UnusedMember.Local")]
+[SuppressMessage("ReSharper", "InconsistentNaming")]
 public class MissionInfoDeployGuard
 {
     static bool Prefix(MissionInfoDisplay __instance)

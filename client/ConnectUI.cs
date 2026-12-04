@@ -85,7 +85,7 @@ public class ConnectUI
         titleObj.GetComponent<TextMeshProUGUI>().text = "Archipelago Settings";
 
         Transform scrollView = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Game)/Scroll View");
-        scrollView.GetComponent<UnityEngine.UI.ScrollRect>().vertical = false;
+        scrollView.GetComponent<ScrollRect>().vertical = false;
         Object.Destroy(scrollView.Find("Scrollbar Vertical").gameObject);
 
         apHostInput.name = "AP Host";
@@ -248,14 +248,14 @@ public class ConnectUI
 
         inputField.onEndEdit.AddListener(onEndEdit);
 
-        System.Action<string> onSelect = value =>
+        System.Action<string> onSelect = _ =>
         {
             if (_inputSystemSwitcher != null)
             {
                 _inputSystemSwitcher.EnableTextInput();
             }
         };
-        System.Action<string> onDeselect = value =>
+        System.Action<string> onDeselect = _ =>
         {
             if (_inputSystemSwitcher != null)
             {

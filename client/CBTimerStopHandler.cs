@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using Il2CppSystem;
 using Il2CppSystem.Collections.Generic;
@@ -5,7 +6,10 @@ using Il2CppSystem.Collections.Generic;
 namespace APNestClient;
 
 [HarmonyPatch(typeof(EntityLocation), "OnEntityStateChanged")]
-public class CBTimerStopHandler
+[SuppressMessage("ReSharper", "UnusedMember.Global")]
+[SuppressMessage("ReSharper", "InconsistentNaming")]
+[SuppressMessage("ReSharper", "UnusedParameter.Global")]
+public class CbTimerStopHandler
 {
     public static void Postfix(EntityLocation __instance, MapEntityStates oldState, MapEntityStates newState)
     {
@@ -27,19 +31,21 @@ public class CBTimerStopHandler
             {
                 if (mapEntity.IsAlive)
                 {
+                    // ReSharper disable once RedundantAssignment
                     remainingCB = true;
                     return;
                 }
             }
         }
 
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalse
         if (!remainingCB)
         {
             CounterBatteryTimer.Instance?.PauseTimer();
             Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Secondary).ClearAlarm();
             Teleprinter primaryTp = Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Primary);
                 
-            List<string> cbtLines = new List<string>();
+            List<string> cbtLines = new();
                 
             cbtLines.Add("All Counter-Battery assets destroyed. Good Work Operator!");
 
@@ -48,9 +54,7 @@ public class CBTimerStopHandler
             primaryTp
                 .SubmitLines(
                     Guid.NewGuid().ToString(),
-                    cbtLines.Cast<IEnumerable<string>>(),
-                    null,
-                    false
+                    cbtLines.Cast<IEnumerable<string>>()
                 );   
         }
     }

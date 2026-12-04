@@ -1,3 +1,4 @@
+using APNestClient.ModLoader;
 using Il2CppSystem;
 using Il2CppSystem.Collections.Generic;
 
@@ -15,10 +16,10 @@ public static class TeleprinterHelper
     public static void printTextOnTeleprinter(
         List<string> text,
         TeleprinterType teleprinterType,
-        Il2Cpp.Teleprinter.TeleprinterAlarmState alarmState
+        Teleprinter.TeleprinterAlarmState alarmState
     )
     {
-        Teleprinter teleprinter = null;
+        Teleprinter teleprinter;
         
         switch (teleprinterType)
         {
@@ -31,14 +32,15 @@ public static class TeleprinterHelper
             case TeleprinterType.Archipelago:
                 teleprinter = TertiaryTeleprinter.Printer;
                 break;
+            default:
+                Logger.Warning($"TeleprinterType {teleprinterType} not supported");
+                return;
         }
         
         teleprinter.SignalAlarm(alarmState);
         teleprinter.SubmitLines(
             Guid.NewGuid().ToString(),
-            text.Cast<IEnumerable<string>>(),
-            null,
-            false
+            text.Cast<IEnumerable<string>>()
         );
     }
 }

@@ -15,10 +15,10 @@ namespace APNestClient
         {
             Logger.Msg("APNest Client loaded.");
 
-            _connectUI = new ConnectUI(config);
+            _connectUI = new(config);
             _apSession = _connectUI.GetApSession();
-            _itemReceiver = new ItemReceiver();
-            _mainMenuAPHook = new MainMenuAPHook(_connectUI);
+            _itemReceiver = new();
+            _mainMenuAPHook = new(_connectUI);
 
             MissionCompleteChecks.LocationCompleted += name => _apSession.SendLocationChecks(new []{name});
             MedalAchievedChecks.LocationCompleted += name => _apSession.SendLocationChecks(new []{name});

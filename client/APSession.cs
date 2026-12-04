@@ -122,7 +122,7 @@ public class APSession
 
             BuildGoalChecklist();
 
-            _messagePrinter = new APMessagePrinter(slotName);
+            _messagePrinter = new();
             _session.MessageLog.OnMessageReceived += message => _messagePrinter.Enqueue(message);
             
             string currentSeed = _session.RoomState.Seed;
@@ -435,7 +435,7 @@ public class APSession
         {
             TeleprinterHelper.printTextOnTeleprinter(deathLinkLinesPrimary, TeleprinterType.Primary, Teleprinter.TeleprinterAlarmState.High);
             TeleprinterHelper.printTextOnTeleprinter(deathLinkLinesSecondary, TeleprinterType.Secondary, Teleprinter.TeleprinterAlarmState.High);
-            CounterBatteryTimer timer = CBHelper.GetOrSpawnCbtTimer();
+            CounterBatteryTimer timer = CbHelper.GetOrSpawnCbtTimer();
             
             if (!timer.IsRunning)
             {

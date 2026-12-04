@@ -12,11 +12,11 @@ namespace APNestClient.ItemHandler;
 
 public static class TrapHandler
 {
-    private const float CBT_DEFAULT_TIME = 300f;
-    private const string CB_DEFAULT_ID = "APArtillery";
+    private const float CbtDefaultTime = 300f;
+    private const string CbDefaultID = "APArtillery";
     
-    private const int VALVE_SABOTAGE_MIN = 2;
-    private const int VALVE_SABOTAGE_MAX = 5;
+    private const int ValveSabotageMin = 2;
+    private const int ValveSabotageMax = 5;
     
     public static void HandleMagazineTrap()
     {
@@ -28,7 +28,7 @@ public static class TrapHandler
             return;
         }
         
-        ShellSlotPool shellSlotPool = UnityEngine.Object.FindFirstObjectByType<ShellSlotPool>();
+        ShellSlotPool shellSlotPool = Object.FindFirstObjectByType<ShellSlotPool>();
         try
         {
             while (
@@ -107,8 +107,8 @@ public static class TrapHandler
         // if the game's own trigger fires later in the same mission,
         // CBTimerDuplicationHandler (Harmony patch on State_StartTimer.OnEnter) destroys whichever instance
         // goes stale so only one timer survives.
-        CounterBatteryTimer cbtInstance = CBHelper.GetOrSpawnCbtTimer();
-        cbtInstance.AddTime(CBT_DEFAULT_TIME);
+        CounterBatteryTimer cbtInstance = CbHelper.GetOrSpawnCbtTimer();
+        cbtInstance.AddTime(CbtDefaultTime);
         
         Il2CppSystem.Random spawnRand = new();
         Zone spawnZone = MissionUtil.RandomZone(EntityRoles.Enemy);
@@ -116,7 +116,7 @@ public static class TrapHandler
         Vector3 pos = gridRef.GetLocation(FireMission.Instance.GetGridBounds());
 
         MapEntity artyEntity = FireMission.Instance.CreateMapEntity(
-            CB_DEFAULT_ID,
+            CbDefaultID,
             new TextIdentifier("APArtillery"),
             0,
             pos,
@@ -175,7 +175,7 @@ public static class TrapHandler
 
                 // pick the valves before changing any state, so a failure doesn't leave a half-applied sabotage
                 System.Random rand = new();
-                int numOfSabotagedValves = rand.Next(VALVE_SABOTAGE_MIN, VALVE_SABOTAGE_MAX + 1);// + 1 because it's excluding
+                int numOfSabotagedValves = rand.Next(ValveSabotageMin, ValveSabotageMax + 1);// + 1 because it's excluding
                 System.Collections.Generic.List<ValveController> valves = new();
                 for (int i = 0; i < numOfSabotagedValves; i++)
                 {

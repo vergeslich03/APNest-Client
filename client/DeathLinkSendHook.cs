@@ -1,10 +1,14 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using Logger = APNestClient.ModLoader.Logger;
 
 namespace APNestClient;
 
 [HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed))]
+[SuppressMessage("ReSharper", "UnusedMember.Global")]
+[SuppressMessage("ReSharper", "InconsistentNaming")]
+[SuppressMessage("ReSharper", "UnusedParameter.Global")]
 public class DeathLinkSendHook
 {
     public static event Action MissionFailed;

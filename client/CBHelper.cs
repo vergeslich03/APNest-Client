@@ -3,7 +3,7 @@ using Logger = APNestClient.ModLoader.Logger;
 
 namespace APNestClient;
 
-public class CBHelper
+public static class CbHelper
 {
     // Returns the live CounterBatteryTimer for the current mission, spawning it if the mission has a
     // State_StartTimer node but its in-mission trigger hasn't fired yet. Returns null
@@ -62,14 +62,14 @@ public class CBHelper
             return null;
         }
 
-        CounterBatteryTimer spawned = UnityEngine.Object.Instantiate(startTimerNode.Prefab_BatteryTimer);
+        CounterBatteryTimer spawned = Object.Instantiate(startTimerNode.Prefab_BatteryTimer);
         spawned.Init(startTimerNode.InitalTime);
 
         // Missions without a native CB encounter (e.g. mission 3) still have a static,
         // closed "Timer Hatch" prop baked into the base scene decorating the empty mount.
         // My spawned prefab brings its own hatch to the same slot, so disable the static one to stop the two from
         // overlapping/clipping into each other.
-        foreach (Transform t in UnityEngine.Object.FindObjectsOfType<Transform>(true))
+        foreach (Transform t in Object.FindObjectsOfType<Transform>(true))
         {
             if (t.gameObject.name == "Timer Hatch" && t.parent == null)
             {

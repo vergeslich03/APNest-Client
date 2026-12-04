@@ -17,14 +17,7 @@ public class APMessagePrinter
     private const string OtherPlayerColor = "#4E342E";
     private const string LocationColor = "#2E7D32";
 
-    private ConcurrentQueue<string> _messageQueue = new ConcurrentQueue<string>();
-
-    private string _slotname;
-
-    public APMessagePrinter(string slotname)
-    {
-        _slotname = slotname;
-    }
+    private ConcurrentQueue<string> _messageQueue = new();
 
     public void Enqueue(LogMessage message)
     {
@@ -41,7 +34,7 @@ public class APMessagePrinter
         // the tertiary is created a frame after the mission is ready, keep messages queued until then
         if (TertiaryTeleprinter.Printer == null) { return; }
 
-        List<string> msgs = new List<string>();
+        List<string> messages = new();
 
         int count = _messageQueue.Count;
 
@@ -50,10 +43,10 @@ public class APMessagePrinter
         for (int c = 0; c < count; c++)
         {
             _messageQueue.TryDequeue(out string msg);
-            msgs.Add(msg);
+            messages.Add(msg);
         }
 
-        TeleprinterHelper.printTextOnTeleprinter(msgs, TeleprinterType.Archipelago, Teleprinter.TeleprinterAlarmState.None);
+        TeleprinterHelper.printTextOnTeleprinter(messages, TeleprinterType.Archipelago, Teleprinter.TeleprinterAlarmState.None);
     }
 
     private static string ToRichText(LogMessage message)

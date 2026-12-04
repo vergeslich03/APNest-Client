@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using APNestClient.Data;
 using APNestClient.ModLoader;
@@ -9,10 +10,11 @@ namespace APNestClient;
 // Hard-locks mission entry until the AP punchcard items the mission's apworld region
 // requires have actually been received.
 [HarmonyPatch]
+[SuppressMessage("ReSharper", "UnusedMember.Local")]
 public class MissionEntryGuard
 {
-    private static readonly IReadOnlyDictionary<string, MissionInfo> _missions = DataHolders.MissionsByGameId;
-    private static readonly IReadOnlyDictionary<string, ItemInfo> _items = DataHolders.ItemsByGameId;
+    private static readonly IReadOnlyDictionary<string, MissionInfo> Missions = DataHolders.MissionsByGameId;
+    private static readonly IReadOnlyDictionary<string, ItemInfo> Items = DataHolders.ItemsByGameId;
 
     public static List<string> MissingRequirements(string missionId)
     {
@@ -28,11 +30,11 @@ public class MissionEntryGuard
             return missing;
         }
         
-        foreach (string cardId in _missions[missionId].Prerequisites)
+        foreach (string cardId in Missions[missionId].Prerequisites)
         {
             if (!ProgressionManager.Instance.IsCardUnlocked(cardId))
             {
-                missing.Add(_items[cardId].APName);
+                missing.Add(Items[cardId].APName);
             }
         }
 

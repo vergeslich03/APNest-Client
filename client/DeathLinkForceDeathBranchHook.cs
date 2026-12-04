@@ -1,9 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
 namespace APNestClient;
 
 // The CBT failure path normally kills after the third salvo after 2 state changes. To remedy that, we need to remove the state changes.
 [HarmonyPatch(typeof(State_RandomBranch), "OnEnter")]
+[SuppressMessage("ReSharper", "UnusedMember.Global")]
+[SuppressMessage("ReSharper", "InconsistentNaming")]
 public class DeathLinkForceDeathBranchHook
 {
     public static bool Prefix(State_RandomBranch __instance, StateNode.NodeExecutionState state)
