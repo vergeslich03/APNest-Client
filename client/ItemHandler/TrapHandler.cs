@@ -23,7 +23,7 @@ public static class TrapHandler
     public static void HandleMagazineTrap()
     {
         PunchcardDefinitionV2 starShellCard = GraphUtil.GetPunchcardDefinitionById("STARShell");
-        ShellDefinition starShell = GraphUtil.FindFirstNode<ShellDefinition>(starShellCard);
+        ShellDefinition starShell = GraphUtil.FindFirstNode<State_AddShell>(starShellCard)?.Shell;
         if (starShell == null)
         {
             Logger.Warning("Could not resolve Shell 'STARShell' for magazine fill trap.");
@@ -274,7 +274,7 @@ public static class TrapHandler
         }
     }
 
-    private static void RunOnceOnTurretFinishMove(System.Action callback)
+    private static void RunOnceOnTurretFinishMove(Action callback)
     {
         UnityEvent moveFinished = TurretController.Instance.OnTurretFinishMove;
 
