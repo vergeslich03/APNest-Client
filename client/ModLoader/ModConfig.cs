@@ -21,7 +21,7 @@ public class ModConfig
         _apHost = cfgFile.Bind("APNestClient", "APHost", "archipelago.gg");
         _apPort = cfgFile.Bind("APNestClient", "APPort", 38281);
         _apSlotName = cfgFile.Bind("APNestClient", "APSlotName", "IronNest");
-        _debugMode = cfgFile.Bind("APNestClient", "DebugMode", false, "Enables debug hotkeys (F10: finish current mission with all Gold medals)");
+        _debugMode = cfgFile.Bind("APNestClient", "DebugMode", false, "Enables debug hotkeys (bindings are listed in the log on startup)");
     }
     
     public void Save() => _cfgFile.Save();
@@ -38,7 +38,7 @@ public class ModConfig
         _apHost = _category.CreateEntry("APHost", "archipelago.gg");
         _apPort = _category.CreateEntry("APPort", 38281);
         _apSlotName = _category.CreateEntry("APSlotName", "IronNest");
-        _debugMode = _category.CreateEntry("DebugMode", false, description: "Enables debug hotkeys (F10: finish current mission with all Gold medals)");
+        _debugMode = _category.CreateEntry("DebugMode", false, description: "Enables debug hotkeys (bindings are listed in the log on startup)");
     }
 
     public void Save() => _category.SaveToFile();

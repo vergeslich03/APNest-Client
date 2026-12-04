@@ -17,8 +17,12 @@ internal static class Logger
     public static void Warning(string msg) => _log?.LogWarning(msg);
     public static void Error(string msg) => _log?.LogError(msg);
 #else
-    public static void Msg(string msg) => MelonLogger.Msg(msg);
-    public static void Warning(string msg) => MelonLogger.Warning(msg);
-    public static void Error(string msg) => MelonLogger.Error(msg);
+    private static MelonLogger.Instance _log;
+    
+    internal static void Init(MelonLogger.Instance log) => _log = log;
+    
+    public static void Msg(string msg) => _log.Msg(msg);
+    public static void Warning(string msg) => _log.Warning(msg);
+    public static void Error(string msg) => _log.Error(msg);
 #endif
 }

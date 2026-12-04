@@ -5,7 +5,7 @@ using Logger = APNestClient.ModLoader.Logger;
 
 namespace APNestClient;
 
-[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed))]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed), typeof(bool), typeof(MapEntity))]
 [SuppressMessage("ReSharper", "UnusedMember.Global")]
 [SuppressMessage("ReSharper", "InconsistentNaming")]
 [SuppressMessage("ReSharper", "UnusedParameter.Global")]

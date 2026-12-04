@@ -98,42 +98,42 @@ public static class MissionReadyGuard
     }
 }
 
-[HarmonyPatch(typeof(MissionManager), "MarkMissionComplete")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionComplete), new []{ typeof(bool), typeof(MapEntity) })]
 public static class MissionReadyGuardMarkCompleteHook
 {
     // ReSharper disable once UnusedMember.Local
     private static void Prefix() => MissionReadyGuard.NotifyMissionLeft("MarkMissionComplete");
 }
 
-[HarmonyPatch(typeof(MissionManager), "MarkMissionFailed")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed), new []{ typeof(bool), typeof(MapEntity) })]
 public static class MissionReadyGuardMarkFailedHook
 {
     // ReSharper disable once UnusedMember.Local
     private static void Prefix() => MissionReadyGuard.NotifyMissionLeft("MarkMissionFailed");
 }
 
-[HarmonyPatch(typeof(MissionManager), "FinishMission")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.FinishMission))]
 public static class MissionReadyGuardFinishHook
 {
     // ReSharper disable once UnusedMember.Local
     public static void Prefix() => MissionReadyGuard.NotifyMissionLeft("FinishMission");
 }
 
-[HarmonyPatch(typeof(MissionManager), "ReturnToMap")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.ReturnToMap))]
 public static class MissionReadyGuardReturnToMapHook
 {
     // ReSharper disable once UnusedMember.Local
     private static void Prefix() => MissionReadyGuard.NotifyMissionLeft("ReturnToMap");
 }
 
-[HarmonyPatch(typeof(MissionManager), "LoadMainMenu")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.LoadMainMenu))]
 public static class MissionReadyGuardMainMenuHook
 {
     // ReSharper disable once UnusedMember.Local
     private static void Prefix() => MissionReadyGuard.NotifyMissionLeft("LoadMainMenu");
 }
 
-[HarmonyPatch(typeof(MissionManager), "EndOperationAndReturnToMenu")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.EndOperationAndReturnToMenu))]
 public static class MissionReadyGuardEndOperationHook
 {
     // ReSharper disable once UnusedMember.Local
@@ -141,7 +141,7 @@ public static class MissionReadyGuardEndOperationHook
 }
 
 // a restart may not raise MissionChanged, so treat it as a fresh mission explicitly
-[HarmonyPatch(typeof(MissionManager), "ReloadCurrentMission")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.ReloadCurrentMission))]
 public static class MissionReadyGuardReloadHook
 {
     // ReSharper disable once UnusedMember.Local

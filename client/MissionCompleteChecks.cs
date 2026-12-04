@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace APNestClient;
 
-[HarmonyPatch(typeof(MissionManager), "MarkMissionComplete")]
+[HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionComplete), new []{ typeof(bool), typeof(MapEntity) })]
 [SuppressMessage("ReSharper", "UnusedMember.Local")]
 [SuppressMessage("ReSharper", "InconsistentNaming")]
 public class MissionCompleteChecks

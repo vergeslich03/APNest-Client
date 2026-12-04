@@ -369,6 +369,7 @@ public class ItemReceiver
             case "TrapEmergencyMove":
             {
                 TrapHandler.HandleEmergencyMoveTrap();
+
                 break;
             }
             case "TrapCounterBattery":

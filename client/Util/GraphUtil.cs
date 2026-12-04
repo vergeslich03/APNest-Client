@@ -39,7 +39,11 @@ public static class GraphUtil
 
     public static void SubmitTeleprinterReport(PunchcardDefinitionV2 punchcard, string entityId)
     {
-       State_TeleprinterText teleprinterNode =  FindFirstNode<State_TeleprinterText>(punchcard);
+       SubmitTeleprinterReport(FindFirstNode<State_TeleprinterText>(punchcard), entityId);
+    }
+
+    public static void SubmitTeleprinterReport(State_TeleprinterText teleprinterNode, string entityId)
+    {
        if (teleprinterNode != null)
        {
            string text = teleprinterNode.Text != null ? teleprinterNode.Text.Get() : null;
