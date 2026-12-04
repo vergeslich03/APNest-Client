@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using APNestClient.Data;
 using APNestClient.ModLoader;
@@ -19,6 +20,7 @@ public enum APConnectionState
     Failed,
 }
 
+[SuppressMessage("ReSharper", "InconsistentlySynchronizedField")]
 public class APSession
 {
     public static readonly string DataDirectory = ModLoaderPaths.DataDirectory;
@@ -26,11 +28,11 @@ public class APSession
     private readonly string _itemIndexFile;
     private readonly string _seedFile;
 
-    private static object _locationQueueLock = new object();
-    private static object _itemIndexLock = new object();
+    private static readonly object LocationQueueLock = new object();
+    private static readonly object ItemIndexLock = new object();
     
-    private ConcurrentQueue<string> _pendingLocations = new();
-    private ConcurrentQueue<string> _pendingItemNames = new();
+    private readonly ConcurrentQueue<string> _pendingLocations = new();
+    private readonly ConcurrentQueue<string> _pendingItemNames = new();
     private readonly ConcurrentQueue<DeathLink> _pendingDeathLinks = new();
 
     private APConnectionState _connectionState = APConnectionState.Disconnected;
@@ -50,7 +52,7 @@ public class APSession
     private string _goal;
     private string _medalTier;
     private List<string> _neededChecksForGoal = new();
-    private bool _sentGoal = false;
+    private bool _sentGoal;
     
     public static event Action<string> ItemReceived;
     // raised when connecting to a different seed than last time
@@ -135,7 +137,7 @@ public class APSession
             {
                 Logger.Warning("New Seed detected");
 
-                lock (_locationQueueLock)
+                lock (LocationQueueLock)
                 {
                     _pendingLocations.Clear();
                     File.WriteAllLines(_locationsQueueFile, _pendingLocations);
@@ -160,7 +162,7 @@ public class APSession
             
             SendLocationChecks(locationBatch.ToArray());
 
-            lock (_locationQueueLock)
+            lock (LocationQueueLock)
             {
                 File.WriteAllLines(_locationsQueueFile, _pendingLocations);
             }
@@ -192,11 +194,11 @@ public class APSession
             
             Logger.Msg("Pending Items flushed.");
 
-            _session.Items.ItemReceived += x => ReceiveItem();
+            _session.Items.ItemReceived += _ => ReceiveItem();
             
             if (_deathLinkEnabled)
             {
-                _deathLinkFactory = new DeathLinkFactory(slotName);
+                _deathLinkFactory = new(slotName);
                 _deathLinkService = _session.CreateDeathLinkService();
                 _deathLinkService.EnableDeathLink();
 
@@ -264,7 +266,7 @@ public class APSession
 
     private void EnqueueLocation(string locationName)
     {
-        lock (_locationQueueLock)
+        lock (LocationQueueLock)
         {
             _pendingLocations.Enqueue(locationName);
             File.WriteAllLines(_locationsQueueFile, _pendingLocations);
@@ -332,9 +334,9 @@ public class APSession
             case "all_medals":
             {
                 IReadOnlyDictionary<string, string> medals = DataHolders.MedalLocationsByGameKey;
-                foreach ((string medal, string check) in medals)
+                foreach ((_, string check) in medals)
                 {
-                    string medalLower = check.ToLower();
+                    string medalLower = check.ToLowerInvariant();
                     if (medalLower.EndsWith(_medalTier) && !medalLower.StartsWith("mission 15"))
                     {
                         _neededChecksForGoal.Add(check);
@@ -371,7 +373,7 @@ public class APSession
 
     private void IncreaseHandledItemIndex()
     {
-        lock (_itemIndexLock)
+        lock (ItemIndexLock)
         {
             _lastItemIndexHandled++;
             List<string> tmpList = new List<string>();
