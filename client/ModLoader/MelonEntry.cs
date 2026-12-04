@@ -12,6 +12,7 @@ public class MelonEntry : MelonMod
 
     public override void OnInitializeMelon()
     {
+        Logger.Init(LoggerInstance);
         _core = new ModCore();
         _core.Initialize(new ModConfig());
     }
