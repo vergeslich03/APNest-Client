@@ -10,6 +10,7 @@ namespace APNestClient
         private MainMenuAPHook _mainMenuAPHook;
 
         private bool _initialized;
+        private bool _debugMode;
 
         public void Initialize(ModConfig config)
         {
@@ -19,6 +20,11 @@ namespace APNestClient
             _apSession = _connectUI.GetApSession();
             _itemReceiver = new();
             _mainMenuAPHook = new(_connectUI);
+            _debugMode = config.DebugMode;
+            if (_debugMode)
+            {
+                Logger.Warning("Debug mode enabled: F10 finishes the current mission with all Gold medals.");
+            }
 
             MissionCompleteChecks.LocationCompleted += name => _apSession.SendLocationChecks(new []{name});
             MedalAchievedChecks.LocationCompleted += name => _apSession.SendLocationChecks(new []{name});
@@ -41,6 +47,11 @@ namespace APNestClient
             _itemReceiver.ProcessPendingMissionLoad();
             _mainMenuAPHook.RegisterMainMenuHooks();
             TertiaryTeleprinter.Tick();
+
+            if (_debugMode)
+            {
+                DebugFinishMission.PollHotkey();
+            }
         }
     }
 }
