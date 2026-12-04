@@ -19,6 +19,12 @@ public class MissionCompleteChecks
     {
         var currentMission = __instance.CurrentMission.MissionID;
         Logger.Msg("MissionCompleteCheck: " + currentMission);
-        LocationCompleted?.Invoke(_missions[currentMission].APName);
+        if (!_missions.TryGetValue(currentMission, out MissionInfo mission))
+        {
+            Logger.Warning("MissionCompleteCheck: '" + currentMission + "' is not an AP location, skipping.");
+            return;
+        }
+
+        LocationCompleted?.Invoke(mission.APName);
     }
 }

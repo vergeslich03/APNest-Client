@@ -29,12 +29,18 @@ public class MissionEntryGuard
         {
             return missing;
         }
-        
-        foreach (string cardId in Missions[missionId].Prerequisites)
+
+        // missions the apworld doesn't know about (e.g. ones added by game updates) aren't locked
+        if (!Missions.TryGetValue(missionId, out MissionInfo mission))
+        {
+            return missing;
+        }
+
+        foreach (string cardId in mission.Prerequisites)
         {
             if (!ProgressionManager.Instance.IsCardUnlocked(cardId))
             {
-                missing.Add(Items[cardId].APName);
+                missing.Add(Items.TryGetValue(cardId, out ItemInfo item) ? item.APName : cardId);
             }
         }
 
