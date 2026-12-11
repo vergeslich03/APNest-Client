@@ -150,7 +150,6 @@ public class ItemReceiver
             string itemName = _items[apItemName].GameId;
 
             Logger.Msg("Received Item: " + apItemName);
-
             
             if (itemName.StartsWith("Spawn"))
             {
@@ -170,11 +169,12 @@ public class ItemReceiver
         {
             Logger.Error("Unknown Item '" + apItemName + "'");
         }
-        catch (Il2CppException)
+        catch (Il2CppException e)
         {
-            Logger.Error("Unknown Item '" + apItemName + "'");
+            Logger.Error("Unhandled Exception from Game thread:");
+            Logger.Error(e.Message);
         }
-        catch (NullReferenceException)
+        catch (ItemDeferredException)
         {
             if (!TryEnqueue(apItemName))
             {
@@ -198,6 +198,11 @@ public class ItemReceiver
             {
                 File.WriteAllLines(_itemQueueFile, _itemQueue);
             }
+        }
+        catch (System.Exception e)
+        {
+            Logger.Error("Unhandled Exception:");
+            Logger.Error(e.Message);
         }
     }
 
