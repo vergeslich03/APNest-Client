@@ -147,23 +147,29 @@ public class ItemReceiver
     {
         try
         {
-            string itemName = _items[apItemName].GameId;
+            _items.TryGetValue(apItemName, out ItemInfo item);
 
             Logger.Msg("Received Item: " + apItemName);
-            
-            if (itemName.StartsWith("Spawn"))
+
+            if (item.Type == ItemType.Spawn)
             {
-                HandleSpawnItem(itemName);
+                HandleSpawnItem(item.GameId);
                 return;
             }
 
-            if (itemName.StartsWith("Trap"))
+            if (item.Type == ItemType.Trap)
             {
-                HandleTrapItem(itemName);
+                HandleTrapItem(item.GameId);
                 return;
             }
 
-            HandlePunchcardItem(itemName);
+            if (item.Type == ItemType.Punchcard)
+            {
+                HandlePunchcardItem(item.GameId);
+                return;
+            }
+
+            throw new UnknownItemTypeException("Unknown item type: " + item.Type);
         }
         catch (KeyNotFoundException)
         {
@@ -198,6 +204,10 @@ public class ItemReceiver
             {
                 File.WriteAllLines(_itemQueueFile, _itemQueue);
             }
+        }
+        catch (UnknownItemTypeException e)
+        {
+            Logger.Error(e.Message);
         }
         catch (System.Exception e)
         {
