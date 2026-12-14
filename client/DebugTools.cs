@@ -12,7 +12,7 @@ public static class DebugTools
 {
     private readonly record struct Binding(Key Key, bool Ctrl, string Label, Action Action);
 
-    // AP item names as in LookupTables, routed through ItemReceiver.ProcessAPItem so the
+    // AP item names as in DataHolders, routed through ItemReceiver.ProcessAPItem so the
     // debug spawn takes the exact same path (lookup, handler, logging) as a real AP item.
     private static readonly string[] SpawnableItems =
     {
