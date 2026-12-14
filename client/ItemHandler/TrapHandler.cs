@@ -31,6 +31,12 @@ public static class TrapHandler
         }
         
         ShellSlotPool shellSlotPool = Object.FindFirstObjectByType<ShellSlotPool>();
+
+        if (shellSlotPool == null)
+        {
+            throw new ItemDeferredException("ShellSlotPool not found");
+        }
+        
         try
         {
             while (
@@ -186,6 +192,11 @@ public static class TrapHandler
     {
         DieselEngineController engine = Object.FindFirstObjectByType<DieselEngineController>();
 
+        if (engine == null)
+        {
+            throw new ItemDeferredException("DieselEngineController not found");
+        }
+        
         if (!engine.EnginesRunning)
         {
             throw new ItemDeferredException("Engine is off already");
@@ -196,7 +207,7 @@ public static class TrapHandler
         DieselEngineStateRelay relay = Object.FindFirstObjectByType<DieselEngineStateRelay>();
         if (relay == null)
         {
-            throw new NullReferenceException("DieselEngineStateRelay not found");
+            throw new ItemDeferredException("DieselEngineStateRelay not found");
         }
 
         // pick the valves before changing any state, so a failure doesn't leave a half-applied sabotage
