@@ -53,6 +53,9 @@ public static class TrapHandler
     {
         PunchcardDefinitionV2 emergencyMoveCard = GraphUtil.GetPunchcardDefinitionById("MoveZone");
         State_MoveTurret moveNode = GraphUtil.FindFirstNode<State_MoveTurret>(emergencyMoveCard);
+        FireMission fireMission = ItemReceiver.RequireInstance(FireMission.Instance, "Fire Mission");
+        TurretController turretController = ItemReceiver.RequireInstance(TurretController.Instance, "Turret Controller");
+        MissionManager missionManager = ItemReceiver.RequireInstance(MissionManager.Instance, "Mission Manager");
 
         if (moveNode == null || moveNode.LocationToMoveTo == null)
         {
@@ -61,23 +64,23 @@ public static class TrapHandler
         }
 
         LocationSelection moveTarget = moveNode.LocationToMoveTo;
-        Vector3[] gridBounds = FireMission.Instance.GetGridBounds();
+        Vector3[] gridBounds = fireMission.GetGridBounds();
         Vector3 targetPos;
 
         if (moveTarget.LocationType == LocationSelection.LocationTypes.Relative
             && moveTarget.RelativeTo == LocationSelection.RelativeReferenceTypes.Self
             && moveTarget.RelativeDirection == LocationSelection.RelativeDirections.RandomInRadius)
         {
-            MapEntity self = new MapEntity();
-            self.Position = TurretController.Instance.transform.localPosition;
+            MapEntity self = new();
+            self.Position = turretController.transform.localPosition;
 
-            GridReference target = moveTarget.Resolve(FireMission.Instance, self, null, MissionManager.Instance.CurrentMission, gridBounds);
+            GridReference target = moveTarget.Resolve(fireMission, self, null, missionManager.CurrentMission, gridBounds);
             targetPos = target.GetLocation(gridBounds, moveTarget.UseFuzzyLocation);
         }
         else if (moveTarget.LocationType == LocationSelection.LocationTypes.Zone)
         {
             Zone targetZone = null;
-            foreach (Zone zone in MissionManager.Instance.CurrentMission.Zones)
+            foreach (Zone zone in missionManager.CurrentMission.Zones)
             {
                 if (zone.ID == moveTarget.ZoneID)
                 {
@@ -92,7 +95,7 @@ public static class TrapHandler
                 return;
             }
 
-            GridReference moveGridRef = targetZone.GetRandomGridPosition(new Il2CppSystem.Random());
+            GridReference moveGridRef = targetZone.GetRandomGridPosition(new());
             targetPos = moveGridRef.GetLocation(gridBounds);
         }
         else
@@ -107,14 +110,13 @@ public static class TrapHandler
         // that fires on arrival to print the new position 
         System.Collections.Generic.HashSet<IntPtr> finishReports = CollectFinishReports(moveNode);
 
-        TurretController.Instance.MoveTurret(targetPos);
-        CounterBatteryTimer.Instance?.PauseTimer();
+        turretController.MoveTurret(targetPos);
+        CounterBatteryTimer.Instance?.PauseTimer(); // no need for the RequireInstance wrap, since we don't need to pause a timer that does not exist
 
         SubmitCardReports(emergencyMoveCard, finishReports, false);
 
         RunOnceOnTurretFinishMove(() =>
         {
-            CounterBatteryTimer.Instance?.UnpauseTimer();
             SubmitCardReports(emergencyMoveCard, finishReports, true);
         });
 
@@ -134,14 +136,16 @@ public static class TrapHandler
         CounterBatteryTimer cbtInstance = CbHelper.GetOrSpawnCbtTimer();
         cbtInstance.AddTime(CbtDefaultTime);
         
+        FireMission fireMission = ItemReceiver.RequireInstance(FireMission.Instance, "Fire Mission");
+        
         Il2CppSystem.Random spawnRand = new();
         Zone spawnZone = MissionUtil.RandomZone(EntityRoles.Enemy);
         GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-        Vector3 pos = gridRef.GetLocation(FireMission.Instance.GetGridBounds());
+        Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
 
-        MapEntity artyEntity = FireMission.Instance.CreateMapEntity(
+        MapEntity artyEntity = fireMission.CreateMapEntity(
             CbDefaultID,
-            new TextIdentifier("APArtillery"),
+            new("APArtillery"),
             0,
             pos,
             EntityRoles.Artillery | EntityRoles.Enemy,
@@ -151,25 +155,24 @@ public static class TrapHandler
             MapEntityStates.None,
             "Enemy Field Artillery"
         );
-        FireMission.Instance.RegisterMapEntity(artyEntity);
+        fireMission.RegisterMapEntity(artyEntity);
         
-        // List<string> cbtLinesPrimary = new List<string>();
-        List<string> cbtLinesSecondary = new List<string>();
+        List<string> cbtLinesPrimary = new List<string>();
+        List<string> cbtLinesSecondary = new();
         
-        // Probably not needed
-        // cbtLinesPrimary.Add("COUNTER BATTERY");
-        // cbtLinesPrimary.Add("COUNTER BATTERY");
-        // cbtLinesPrimary.Add("COUNTER BATTERY");
+        cbtLinesPrimary.Add("COUNTER BATTERY");
+        cbtLinesPrimary.Add("COUNTER BATTERY");
+        cbtLinesPrimary.Add("COUNTER BATTERY");
                 
         cbtLinesSecondary.Add("------------------------------------");
         cbtLinesSecondary.Add("ENEMY ARTILLERY SPOTTED IN SECTOR " + gridRef.Location);
         cbtLinesSecondary.Add("------------------------------------");
 
-        // TeleprinterHelper.printTextOnTeleprinter(
-        //     cbtLinesPrimary,
-        //     TeleprinterType.Primary,
-        //     Teleprinter.TeleprinterAlarmState.High
-        // );
+        TeleprinterHelper.printTextOnTeleprinter(
+            cbtLinesPrimary,
+            TeleprinterType.Primary,
+            Teleprinter.TeleprinterAlarmState.High
+        );
         TeleprinterHelper.printTextOnTeleprinter(
             cbtLinesSecondary,
             TeleprinterType.Secondary,
@@ -181,66 +184,64 @@ public static class TrapHandler
 
     public static void HandleSabotageTrap()
     {
+        DieselEngineController engine = Object.FindFirstObjectByType<DieselEngineController>();
+
+        if (!engine.EnginesRunning)
+        {
+            throw new ItemDeferredException("Engine is off already");
+        }
+
         
-                DieselEngineController engine = Object.FindFirstObjectByType<DieselEngineController>();
+        
+        DieselEngineStateRelay relay = Object.FindFirstObjectByType<DieselEngineStateRelay>();
+        if (relay == null)
+        {
+            throw new NullReferenceException("DieselEngineStateRelay not found");
+        }
 
-                if (!engine.EnginesRunning)
-                {
-                    throw new ItemDeferredException("Engine is off already");
-                }
+        // pick the valves before changing any state, so a failure doesn't leave a half-applied sabotage
+        System.Random rand = new();
+        int numOfSabotagedValves = rand.Next(ValveSabotageMin, ValveSabotageMax + 1);// + 1 because it's excluding
+        System.Collections.Generic.List<ValveController> valves = new();
+        for (int i = 0; i < numOfSabotagedValves; i++)
+        {
+            ValveController valve = HighPressureSystemManager.GetRandomRegisteredValveAcrossAllSystems();
+            if (valve == null)
+            {
+                throw new ItemDeferredException("No valid registered valve found");
+            }
+            valves.Add(valve);
+        }
 
-                
-                
-                DieselEngineStateRelay relay = Object.FindFirstObjectByType<DieselEngineStateRelay>();
-                if (relay == null)
-                {
-                    throw new NullReferenceException("DieselEngineStateRelay not found");
-                }
-
-                // pick the valves before changing any state, so a failure doesn't leave a half-applied sabotage
-                System.Random rand = new();
-                int numOfSabotagedValves = rand.Next(ValveSabotageMin, ValveSabotageMax + 1);// + 1 because it's excluding
-                System.Collections.Generic.List<ValveController> valves = new();
-                for (int i = 0; i < numOfSabotagedValves; i++)
-                {
-                    ValveController valve = HighPressureSystemManager.GetRandomRegisteredValveAcrossAllSystems();
-                    if (valve == null)
-                    {
-                        throw new ItemDeferredException("No valid registered valve found");
-                    }
-                    valves.Add(valve);
-                }
-
-                relay.ForceEngineOff();
-                foreach (ValveController valve in valves)
-                {
-                    valve.DamageValve();
-                }
-                
-                List<string> sabotageLinesPrimary = new();
-                List<string> sabotageLinesSecondary = new();
-                
-                sabotageLinesPrimary.Add("SABOTAGE");
-                sabotageLinesPrimary.Add("SABOTAGE");
-                sabotageLinesPrimary.Add("SABOTAGE");
-                
-                sabotageLinesSecondary.Add("----------------------------------------------------");
-                sabotageLinesSecondary.Add("ANTI-MONARCHISTS HAVE SABOTAGED YOUR IRON NEST");
-                sabotageLinesSecondary.Add("ENGINES HAVE BEEN DISABLED");
-                sabotageLinesSecondary.Add("PRESSURE DROPS IN SEVERAL CRITICAL SYSTEMS DETECTED");
-                sabotageLinesSecondary.Add("----------------------------------------------------");
-                
-                TeleprinterHelper.printTextOnTeleprinter(
-                    sabotageLinesPrimary,
-                    TeleprinterType.Primary,
-                    Teleprinter.TeleprinterAlarmState.High
-                );
-                TeleprinterHelper.printTextOnTeleprinter(
-                    sabotageLinesSecondary,
-                    TeleprinterType.Secondary,
-                    Teleprinter.TeleprinterAlarmState.High
-                );
-                
+        relay.ForceEngineOff();
+        foreach (ValveController valve in valves)
+        {
+            valve.DamageValve();
+        }
+        
+        List<string> sabotageLinesPrimary = new();
+        List<string> sabotageLinesSecondary = new();
+        
+        sabotageLinesPrimary.Add("SABOTAGE");
+        sabotageLinesPrimary.Add("SABOTAGE");
+        sabotageLinesPrimary.Add("SABOTAGE");
+        
+        sabotageLinesSecondary.Add("----------------------------------------------------");
+        sabotageLinesSecondary.Add("ANTI-MONARCHISTS HAVE SABOTAGED YOUR IRON NEST");
+        sabotageLinesSecondary.Add("ENGINES HAVE BEEN DISABLED");
+        sabotageLinesSecondary.Add("PRESSURE DROPS IN SEVERAL CRITICAL SYSTEMS DETECTED");
+        sabotageLinesSecondary.Add("----------------------------------------------------");
+        
+        TeleprinterHelper.printTextOnTeleprinter(
+            sabotageLinesPrimary,
+            TeleprinterType.Primary,
+            Teleprinter.TeleprinterAlarmState.High
+        );
+        TeleprinterHelper.printTextOnTeleprinter(
+            sabotageLinesSecondary,
+            TeleprinterType.Secondary,
+            Teleprinter.TeleprinterAlarmState.High
+        );
     }
 
     // Teleprinter nodes reachable from the move node's OnFinishedMoving exit (following their To chain).
@@ -276,7 +277,9 @@ public static class TrapHandler
 
     private static void RunOnceOnTurretFinishMove(Action callback)
     {
-        UnityEvent moveFinished = TurretController.Instance.OnTurretFinishMove;
+        TurretController turretController = ItemReceiver.RequireInstance(TurretController.Instance, "Turret Controller");
+        
+        UnityEvent moveFinished = turretController.OnTurretFinishMove;
 
         if (_pendingMoveFinished != null)
         {

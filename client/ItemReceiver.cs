@@ -209,9 +209,12 @@ public class ItemReceiver
     private void HandlePunchcardItem(string punchcardName)
     {
         Logger.Msg("Processing Punchcard: " + punchcardName);
+        
+        ProgressionManager progressionManager = RequireInstance(ProgressionManager.Instance, "Progression Manager");
+        RequisitionConsoleManager requisitionManager = RequireInstance(RequisitionConsoleManager.Instance, "Requisition Console Manager");
 
         // guard against duplicate punchcards
-        if (ProgressionManager.Instance.IsCardUnlocked(punchcardName))
+        if (progressionManager.IsCardUnlocked(punchcardName))
         {
             Logger.Msg("Punchcard already unlocked");
             return;
@@ -224,14 +227,14 @@ public class ItemReceiver
         PunchcardUnlockGuard.AllowNextUnlock = true;
         try
         {
-            ProgressionManager.Instance.UnlockPunchcards(punchcardList.Cast<IEnumerable<PunchcardDefinitionV2>>());
+            progressionManager.UnlockPunchcards(punchcardList.Cast<IEnumerable<PunchcardDefinitionV2>>());
         }
         finally
         {
             PunchcardUnlockGuard.AllowNextUnlock = false;
         }
-        ProgressionManager.Instance.SaveProgression();
-        RequisitionConsoleManager.Instance.AddNewCardsToDeck(punchcardList);
+        progressionManager.SaveProgression();
+        requisitionManager.AddNewCardsToDeck(punchcardList);
 
         Logger.Msg("Added Punchcard: " + punchcardName);
 
@@ -240,18 +243,24 @@ public class ItemReceiver
 
     private void HandleSpawnItem(string spawnName)
     {
+        FireMission fireMission = RequireInstance(FireMission.Instance, "Fire Mission");
+        
         switch (spawnName)
         {
             case "SpawnPowderCharges":
             {
+                PowderChargeInventory powderInventory = RequireInstance(PowderChargeInventory.Instance, "Powder Charge Inventory");
+                
                 Random rand = new();
-                PowderChargeInventory.Instance.AddCharges(rand.Next(5, 26));
+                powderInventory.AddCharges(rand.Next(5, 26));
                 break;
             }
             case "SpawnRequisitionPoints":
             {
+                MissionStatsTracker statsTracker = RequireInstance(MissionStatsTracker.Instance, "Mission Stats Tracker");
+                
                 Random rand = new();
-                MissionStatsTracker.Instance.AddRequisitionPoints(rand.Next(10, 151));
+                statsTracker.AddRequisitionPoints(rand.Next(10, 151));
                 break;
             }
             case "SpawnSpotter":
@@ -291,10 +300,10 @@ public class ItemReceiver
                 Il2CppSystem.Random spawnRand = new();
                 Zone spawnZone = MissionUtil.RandomZone(spotterRole);
                 GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-                Vector3 pos = gridRef.GetLocation(FireMission.Instance.GetGridBounds());
+                Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
 
-                MapEntity spotterEntity = FireMission.Instance.CreateMapEntity(spotterId, spotterDisplayName, 0, pos, spotterRole, spotterHealth, spotterArmour, 0, spotterState, spotterIconID);
-                FireMission.Instance.RegisterMapEntity(spotterEntity);
+                MapEntity spotterEntity = fireMission.CreateMapEntity(spotterId, spotterDisplayName, 0, pos, spotterRole, spotterHealth, spotterArmour, 0, spotterState, spotterIconID);
+                fireMission.RegisterMapEntity(spotterEntity);
 
                 GraphUtil.SubmitTeleprinterReport(spotterCard, spotterEntity.ID);
 
@@ -333,14 +342,14 @@ public class ItemReceiver
                     Logger.Warning("Could not find LocationReport Node");
                     break;
                 }
-
+                
                 Il2CppSystem.Random spawnRand = new();
                 Zone spawnZone = MissionUtil.RandomZone(convoyRole);
                 GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-                Vector3 pos = gridRef.GetLocation(FireMission.Instance.GetGridBounds());
+                Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
 
-                MapEntity convoyEntity = FireMission.Instance.CreateMapEntity(convoyId, convoyDisplayName, 0, pos, convoyRole, convoyHealth, convoyArmour, 0, convoyState, convoyIconID);
-                FireMission.Instance.RegisterMapEntity(convoyEntity);
+                MapEntity convoyEntity = fireMission.CreateMapEntity(convoyId, convoyDisplayName, 0, pos, convoyRole, convoyHealth, convoyArmour, 0, convoyState, convoyIconID);
+                fireMission.RegisterMapEntity(convoyEntity);
 
                 GraphUtil.SubmitTeleprinterReport(convoyCard, convoyEntity.ID);
 
@@ -408,5 +417,14 @@ public class ItemReceiver
         _drainedMissionGeneration = generation;
         _sabotageThisMission = false;
         DrainQueue();
+    }
+
+    public static T RequireInstance<T>(T instance, string name)
+    {
+        if (instance == null)
+        {
+            throw new ItemDeferredException(name + "instance not ready yet.");
+        }
+        return instance;
     }
 }
