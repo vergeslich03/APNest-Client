@@ -1,35 +1,46 @@
+using APNestClient.ModLoader;
 using Il2CppSystem;
 using Il2CppSystem.Collections.Generic;
 
 namespace APNestClient;
 
-public class TeleprinterHelper
+public enum TeleprinterType
 {
-    public static void printTextOnPrimary(List<string> text, Teleprinter.TeleprinterAlarmState alarmState)
-    {
-        Teleprinter primary = Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Primary);
-        
-        primary.SignalAlarm(alarmState);
-        primary
-            .SubmitLines(
-                Guid.NewGuid().ToString(),
-                text.Cast<IEnumerable<string>>(),
-                null,
-                false
-            );
-    }
+    Primary,
+    Secondary,
+    Archipelago,
+}
 
-    public static void printTextOnSecondary(List<string> text, Teleprinter.TeleprinterAlarmState alarmState)
+public static class TeleprinterHelper
+{
+    public static void printTextOnTeleprinter(
+        List<string> text,
+        TeleprinterType teleprinterType,
+        Teleprinter.TeleprinterAlarmState alarmState
+    )
     {
-        Teleprinter secondary =  Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Secondary);
+        Teleprinter teleprinter;
         
-        secondary.SignalAlarm(alarmState);
-        secondary
-            .SubmitLines(
-                Guid.NewGuid().ToString(),
-                text.Cast<IEnumerable<string>>(),
-                null,
-                false
-            );
+        switch (teleprinterType)
+        {
+            case TeleprinterType.Primary:
+                teleprinter =  Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Primary);
+                break;
+            case TeleprinterType.Secondary:
+                teleprinter =   Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Secondary);
+                break;
+            case TeleprinterType.Archipelago:
+                teleprinter = TertiaryTeleprinter.Printer;
+                break;
+            default:
+                Logger.Warning($"TeleprinterType {teleprinterType} not supported");
+                return;
+        }
+        
+        teleprinter.SignalAlarm(alarmState);
+        teleprinter.SubmitLines(
+            Guid.NewGuid().ToString(),
+            text.Cast<IEnumerable<string>>()
+        );
     }
 }

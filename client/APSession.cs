@@ -2,7 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using APNestClient.Data;
 using APNestClient.ModLoader;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
@@ -18,6 +20,7 @@ public enum APConnectionState
     Failed,
 }
 
+[SuppressMessage("ReSharper", "InconsistentlySynchronizedField")]
 public class APSession
 {
     public static readonly string DataDirectory = ModLoaderPaths.DataDirectory;
@@ -25,11 +28,11 @@ public class APSession
     private readonly string _itemIndexFile;
     private readonly string _seedFile;
 
-    private static object _locationQueueLock = new object();
-    private static object _itemIndexLock = new object();
+    private static readonly object LocationQueueLock = new object();
+    private static readonly object ItemIndexLock = new object();
     
-    private ConcurrentQueue<string> _pendingLocations = new();
-    private ConcurrentQueue<string> _pendingItemNames = new();
+    private readonly ConcurrentQueue<string> _pendingLocations = new();
+    private readonly ConcurrentQueue<string> _pendingItemNames = new();
     private readonly ConcurrentQueue<DeathLink> _pendingDeathLinks = new();
 
     private APConnectionState _connectionState = APConnectionState.Disconnected;
@@ -42,12 +45,14 @@ public class APSession
     private DeathLinkService _deathLinkService;
     private bool _deathLinkEnabled;
     public static bool PendingRemoteDeathLink;
+    
+    private APMessagePrinter _messagePrinter;
 
     private int _lastItemIndexHandled = -1;
     private string _goal;
     private string _medalTier;
     private List<string> _neededChecksForGoal = new();
-    private bool _sentGoal = false;
+    private bool _sentGoal;
     
     public static event Action<string> ItemReceived;
     // raised when connecting to a different seed than last time
@@ -116,6 +121,9 @@ public class APSession
             Logger.Msg("Successfully Connected to Archipelago, have fun!");
 
             BuildGoalChecklist();
+
+            _messagePrinter = new();
+            _session.MessageLog.OnMessageReceived += message => _messagePrinter.Enqueue(message);
             
             string currentSeed = _session.RoomState.Seed;
             if (!File.Exists(_seedFile))
@@ -129,7 +137,7 @@ public class APSession
             {
                 Logger.Warning("New Seed detected");
 
-                lock (_locationQueueLock)
+                lock (LocationQueueLock)
                 {
                     _pendingLocations.Clear();
                     File.WriteAllLines(_locationsQueueFile, _pendingLocations);
@@ -154,7 +162,7 @@ public class APSession
             
             SendLocationChecks(locationBatch.ToArray());
 
-            lock (_locationQueueLock)
+            lock (LocationQueueLock)
             {
                 File.WriteAllLines(_locationsQueueFile, _pendingLocations);
             }
@@ -186,11 +194,11 @@ public class APSession
             
             Logger.Msg("Pending Items flushed.");
 
-            _session.Items.ItemReceived += x => ReceiveItem();
+            _session.Items.ItemReceived += _ => ReceiveItem();
             
             if (_deathLinkEnabled)
             {
-                _deathLinkFactory = new DeathLinkFactory(slotName);
+                _deathLinkFactory = new(slotName);
                 _deathLinkService = _session.CreateDeathLinkService();
                 _deathLinkService.EnableDeathLink();
 
@@ -199,7 +207,7 @@ public class APSession
                 Logger.Msg("Death-Link enabled, watch for friendly fire.");
             }
         }
-        catch (Exception e)
+        catch (System.Exception e)
         {
             _connectionState = APConnectionState.Failed;
             _loginFailureReason = e.Message;
@@ -213,6 +221,7 @@ public class APSession
         _connectionState = APConnectionState.Disconnected;
         PendingRemoteDeathLink = false;
         _pendingDeathLinks.Clear();
+        _messagePrinter =  null;
     }
 
     public void SendLocationChecks(string[] locationNames)
@@ -257,7 +266,7 @@ public class APSession
 
     private void EnqueueLocation(string locationName)
     {
-        lock (_locationQueueLock)
+        lock (LocationQueueLock)
         {
             _pendingLocations.Enqueue(locationName);
             File.WriteAllLines(_locationsQueueFile, _pendingLocations);
@@ -324,10 +333,10 @@ public class APSession
             }
             case "all_medals":
             {
-                LookupTables lookuptable = new LookupTables(LookupTables.TableType.MedalLocations);
-                foreach ((string medal, string check) in lookuptable.MedalNameToAPLocationNameTable)
+                IReadOnlyDictionary<string, string> medals = DataHolders.MedalLocationsByGameKey;
+                foreach ((_, string check) in medals)
                 {
-                    string medalLower = check.ToLower();
+                    string medalLower = check.ToLowerInvariant();
                     if (medalLower.EndsWith(_medalTier) && !medalLower.StartsWith("mission 15"))
                     {
                         _neededChecksForGoal.Add(check);
@@ -364,7 +373,7 @@ public class APSession
 
     private void IncreaseHandledItemIndex()
     {
-        lock (_itemIndexLock)
+        lock (ItemIndexLock)
         {
             _lastItemIndexHandled++;
             List<string> tmpList = new List<string>();
@@ -424,9 +433,9 @@ public class APSession
         
         try
         {
-            TeleprinterHelper.printTextOnPrimary(deathLinkLinesPrimary, Teleprinter.TeleprinterAlarmState.High);
-            TeleprinterHelper.printTextOnSecondary(deathLinkLinesSecondary, Teleprinter.TeleprinterAlarmState.High);
-            CounterBatteryTimer timer = CBHelper.GetOrSpawnCbtTimer();
+            TeleprinterHelper.printTextOnTeleprinter(deathLinkLinesPrimary, TeleprinterType.Primary, Teleprinter.TeleprinterAlarmState.High);
+            TeleprinterHelper.printTextOnTeleprinter(deathLinkLinesSecondary, TeleprinterType.Secondary, Teleprinter.TeleprinterAlarmState.High);
+            CounterBatteryTimer timer = CbHelper.GetOrSpawnCbtTimer();
             
             if (!timer.IsRunning)
             {
@@ -435,7 +444,7 @@ public class APSession
             timer.SetTime(5f);
             Logger.Msg("DeathLink received: " + deathLink.Cause);
         }
-        catch (Exception e)
+        catch (System.Exception e)
         {
             Logger.Error(e.Message);
             PendingRemoteDeathLink = false;
@@ -456,4 +465,6 @@ public class APSession
     {
         return _loginFailureReason;
     }
+
+    public void ProcessPendingAPMessages() => _messagePrinter?.Print();
 }

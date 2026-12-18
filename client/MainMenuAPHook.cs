@@ -12,7 +12,7 @@ public class MainMenuAPHook
 
     private GameObject _apButtonRef;
 
-    private bool _mainMenuHooksRegistered = false;
+    private bool _mainMenuHooksRegistered;
 
     public MainMenuAPHook(ConnectUI connectUI)
     {
@@ -26,13 +26,13 @@ public class MainMenuAPHook
             return;
         }
 
-        Action<string> loadHandler = sceneName =>
+        Action<string> loadHandler = _ =>
         {
-            HandleMainMenuLoaded(sceneName);
+            HandleMainMenuLoaded();
         };
-        Action<string> unloadHandler = sceneName =>
+        Action<string> unloadHandler = _ =>
         {
-            HandleMainMenuUnloaded(sceneName);
+            HandleMainMenuUnloaded();
         };
 
         MissionManager.Instance.MainMenuLoaded += loadHandler;
@@ -41,7 +41,7 @@ public class MainMenuAPHook
         Logger.Msg("[MainMenuAPHook] Subscribed to MainMenuLoaded/Unloaded.");
     }
 
-    private void HandleMainMenuLoaded(string sceneName)
+    private void HandleMainMenuLoaded()
     {
         if (_apButtonRef != null)
         {
@@ -113,7 +113,7 @@ public class MainMenuAPHook
         _connectUI.BuildClipboard();
     }
 
-    private void HandleMainMenuUnloaded(string sceneName)
+    private void HandleMainMenuUnloaded()
     {
         _apButtonRef = null;
     }

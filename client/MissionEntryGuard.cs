@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using APNestClient.Data;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
@@ -8,24 +10,11 @@ namespace APNestClient;
 // Hard-locks mission entry until the AP punchcard items the mission's apworld region
 // requires have actually been received.
 [HarmonyPatch]
+[SuppressMessage("ReSharper", "UnusedMember.Local")]
 public class MissionEntryGuard
 {
-    private static readonly Dictionary<string, List<string>> _prerequisites =
-        new LookupTables(LookupTables.TableType.MissionPrerequisites).MissionPrerequisiteTable;
-
-    private static readonly Dictionary<string, string> _gameIdToApName = BuildReverseItemTable();
-
-    private static Dictionary<string, string> BuildReverseItemTable()
-    {
-        Dictionary<string, string> reverse = new();
-        foreach (KeyValuePair<string, string> entry in
-                 new LookupTables(LookupTables.TableType.Items).ApItemNameToGameIdTable)
-        {
-            reverse[entry.Value] = entry.Key;
-        }
-
-        return reverse;
-    }
+    private static readonly IReadOnlyDictionary<string, MissionInfo> Missions = DataHolders.MissionsByGameId;
+    private static readonly IReadOnlyDictionary<string, ItemInfo> Items = DataHolders.ItemsByGameId;
 
     public static List<string> MissingRequirements(string missionId)
     {
@@ -36,21 +25,22 @@ public class MissionEntryGuard
             return missing;
         }
 
-        if (!_prerequisites.TryGetValue(missionId, out List<string> requiredCards))
-        {
-            return missing;
-        }
-
         if (ProgressionManager.Instance == null)
         {
             return missing;
         }
 
-        foreach (string cardId in requiredCards)
+        // missions the apworld doesn't know about (e.g. ones added by game updates) aren't locked
+        if (!Missions.TryGetValue(missionId, out MissionInfo mission))
+        {
+            return missing;
+        }
+
+        foreach (string cardId in mission.Prerequisites)
         {
             if (!ProgressionManager.Instance.IsCardUnlocked(cardId))
             {
-                missing.Add(_gameIdToApName.TryGetValue(cardId, out string apName) ? apName : cardId);
+                missing.Add(Items.TryGetValue(cardId, out ItemInfo item) ? item.APName : cardId);
             }
         }
 
