@@ -21,6 +21,8 @@ public static class TrapHandler
 
     private static UnityAction _pendingMoveFinished;
 
+    private static int _lastSabotagedGeneration = -1;
+
     public static void HandleTrap(ItemInfo item)
     {
         switch (item.GameId)
@@ -185,7 +187,7 @@ public static class TrapHandler
         );
         fireMission.RegisterMapEntity(artyEntity);
         
-        List<string> cbtLinesPrimary = new List<string>();
+        List<string> cbtLinesPrimary = new();
         List<string> cbtLinesSecondary = new();
         
         cbtLinesPrimary.Add("COUNTER BATTERY");
@@ -212,6 +214,11 @@ public static class TrapHandler
 
     private static void HandleSabotageTrap()
     {
+        if (_lastSabotagedGeneration == MissionReadyGuard.MissionGeneration)
+        {
+            throw new ItemDeferredException("Mission already sabotaged");
+        }
+        
         DieselEngineController engine = Object.FindFirstObjectByType<DieselEngineController>();
 
         if (engine == null)
@@ -251,6 +258,8 @@ public static class TrapHandler
         {
             valve.DamageValve();
         }
+        
+        _lastSabotagedGeneration =  MissionReadyGuard.MissionGeneration;
         
         List<string> sabotageLinesPrimary = new();
         List<string> sabotageLinesSecondary = new();

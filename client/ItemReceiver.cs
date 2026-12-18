@@ -31,12 +31,10 @@ public class ItemReceiver
     private ConcurrentQueue<string> _itemQueue = new();
     private int _drainedMissionGeneration;
 
-    private bool _sabotageThisMission;
-
     // while draining, re-queued items are only written to disk once at the end of the drain to conserve resources
     private bool _draining;
     private int _droppedDuringDrain;
-
+    
     public ItemReceiver()
     {
         _itemQueueFile = Path.Combine(APSession.DataDirectory, "ItemQueue.txt");
@@ -151,25 +149,7 @@ public class ItemReceiver
 
             Logger.Msg("Received Item: " + apItemName);
 
-            if (item.Type == ItemType.Spawn)
-            {
-                HandleSpawnItem(item.GameId);
-                return;
-            }
-
-            if (item.Type == ItemType.Trap)
-            {
-                HandleTrapItem(item.GameId);
-                return;
-            }
-
-            if (item.Type == ItemType.Punchcard)
-            {
-                HandlePunchcardItem(item.GameId);
-                return;
-            }
-
-            throw new UnknownItemTypeException("Unknown item type: " + item.Type);
+            ItemHandler.ItemHandler.HandleItem(item);
         }
         catch (KeyNotFoundException)
         {
@@ -288,7 +268,6 @@ public class ItemReceiver
         }
 
         _drainedMissionGeneration = generation;
-        _sabotageThisMission = false;
         DrainQueue();
     }
 

@@ -9,7 +9,7 @@ public static class SpawnHandler
 {
     public static void HandleSpawn(ItemInfo item)
     {
-        FireMission fireMission = RequireInstance(FireMission.Instance, "Fire Mission");
+        FireMission fireMission = ItemReceiver.RequireInstance(FireMission.Instance, "Fire Mission");
         
         switch (item.GameId)
         {
