@@ -253,7 +253,7 @@ public class ItemReceiver
 
     private void HandleSpawnItem(string spawnName)
     {
-        FireMission fireMission = RequireInstance(FireMission.Instance, "Fire Mission");
+        
         
         switch (spawnName)
         {
@@ -273,145 +273,8 @@ public class ItemReceiver
                 statsTracker.AddRequisitionPoints(rand.Next(10, 151));
                 break;
             }
-            case "SpawnSpotter":
-            {
-                PunchcardDefinitionV2 spotterCard = GraphUtil.GetPunchcardDefinitionById("Spotter");
-
-                string spotterId = null;
-                EntityRoles spotterRole = EntityRoles.Ally;
-                TextIdentifier spotterDisplayName = null;
-                int spotterHealth = 0;
-                int spotterArmour = 0;
-                string spotterIconID = null;
-                MapEntityStates spotterState = MapEntityStates.None;
-                
-                foreach (Node node in spotterCard.Graph.nodes)
-                {
-                    State_SpawnMapEntity mapEntityCandidate = node.TryCast<State_SpawnMapEntity>();
-                    if (mapEntityCandidate != null)
-                    {
-                        spotterId = mapEntityCandidate.ID;
-                        spotterRole = mapEntityCandidate.Role;
-                        spotterDisplayName = mapEntityCandidate.DisplayName;
-                        spotterHealth = mapEntityCandidate.Health;
-                        spotterArmour = mapEntityCandidate.Armour;
-                        spotterIconID = mapEntityCandidate.Icon.ID;
-                        spotterState = mapEntityCandidate.StartingState;
-                        break;
-                    }
-                }
-
-                if (spotterId == null)
-                {
-                    Logger.Warning("Could not find Spotter Node");
-                    break;
-                }
-
-                Il2CppSystem.Random spawnRand = new();
-                Zone spawnZone = MissionUtil.RandomZone(spotterRole);
-                GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-                Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
-
-                MapEntity spotterEntity = fireMission.CreateMapEntity(spotterId, spotterDisplayName, 0, pos, spotterRole, spotterHealth, spotterArmour, 0, spotterState, spotterIconID);
-                fireMission.RegisterMapEntity(spotterEntity);
-
-                GraphUtil.SubmitTeleprinterReport(spotterCard, spotterEntity.ID);
-
-                break;
-            }
-            case "SpawnLocationReport":
-            {
-                PunchcardDefinitionV2 convoyCard = GraphUtil.GetPunchcardDefinitionById("LocationReport");
-
-                string convoyId = null;
-                EntityRoles convoyRole = EntityRoles.Ally;
-                TextIdentifier convoyDisplayName = null;
-                int convoyHealth = 0;
-                int convoyArmour = 0;
-                string convoyIconID = null;
-                MapEntityStates convoyState = MapEntityStates.None;
-                
-                foreach (Node node in convoyCard.Graph.nodes)
-                {
-                    State_SpawnMapEntity mapEntityCandidate = node.TryCast<State_SpawnMapEntity>();
-                    if (mapEntityCandidate != null)
-                    {
-                        convoyId = mapEntityCandidate.ID;
-                        convoyRole = mapEntityCandidate.Role;
-                        convoyDisplayName = mapEntityCandidate.DisplayName;
-                        convoyHealth = mapEntityCandidate.Health;
-                        convoyArmour = mapEntityCandidate.Armour;
-                        convoyIconID = mapEntityCandidate.Icon.ID;
-                        convoyState = mapEntityCandidate.StartingState;
-                        break;
-                    }
-                }
-
-                if (convoyId == null)
-                {
-                    Logger.Warning("Could not find LocationReport Node");
-                    break;
-                }
-                
-                Il2CppSystem.Random spawnRand = new();
-                Zone spawnZone = MissionUtil.RandomZone(convoyRole);
-                GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-                Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
-
-                MapEntity convoyEntity = fireMission.CreateMapEntity(convoyId, convoyDisplayName, 0, pos, convoyRole, convoyHealth, convoyArmour, 0, convoyState, convoyIconID);
-                fireMission.RegisterMapEntity(convoyEntity);
-
-                GraphUtil.SubmitTeleprinterReport(convoyCard, convoyEntity.ID);
-
-                break;
-            }
-        }
-    }
-
-    private void HandleTrapItem(string trapName)
-    {
-        // most of the traps either don't work in or break mission 1 and 2, so skip traps for those 
-        if (TutorialGuard.IsTutorial())
-        {
-            throw new ItemDeferredException("Mission 1 or 2 are not intended for traps.");
-        }
-        
-        // traps touch a lot of live scene state (engine, valves, shell pool, map entities, etc.),
-        // so they must only fire in a fully initialized, still running mission.
-        if (!MissionReadyGuard.IsReady())
-        {
-            throw new ItemDeferredException("Mission not ready for traps");
-        }
-
-        switch (trapName)
-        {
-            case "TrapFillMagazine":
-            {
-                TrapHandler.HandleMagazineTrap();
-                break;
-            }
-            case "TrapEmergencyMove":
-            {
-                TrapHandler.HandleEmergencyMoveTrap();
-
-                break;
-            }
-            case "TrapCounterBattery":
-            {
-               TrapHandler.HandleCounterBatteryTrap();
-                break;
-            }
-            case "TrapSabotage":
-            {
-                if (_sabotageThisMission)
-                {
-                    throw new ItemDeferredException("Sabotaged already");
-                }
-                
-                TrapHandler.HandleSabotageTrap();
-                _sabotageThisMission = true;
-                break;
-            }
+            
+            
         }
     }
 

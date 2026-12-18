@@ -1,4 +1,5 @@
 using System;
+using APNestClient.Data;
 using APNestClient.Exception;
 using APNestClient.Util;
 using Il2CppInterop.Runtime;
@@ -19,8 +20,29 @@ public static class TrapHandler
     private const int ValveSabotageMax = 5;
 
     private static UnityAction _pendingMoveFinished;
+
+    public static void HandleTrap(ItemInfo item)
+    {
+        switch (item.GameId)
+        {
+            case "TrapFillMagazine":
+                HandleMagazineTrap();
+                break;
+            case "TrapEmergencyMove":
+                HandleEmergencyMoveTrap();
+                break;
+            case "TrapCounterBattery":
+                HandleCounterBatteryTrap();
+                break;
+            case "TrapSabotage":
+                HandleSabotageTrap();
+                break;
+            default:
+                throw new UnknownItemException("Trap not implemented: " + item.GameId + " | " + item.APName);
+        }
+    }
     
-    public static void HandleMagazineTrap()
+    private static void HandleMagazineTrap()
     {
         PunchcardDefinitionV2 starShellCard = GraphUtil.GetPunchcardDefinitionById("STARShell");
         ShellDefinition starShell = GraphUtil.FindFirstNode<State_AddShell>(starShellCard)?.Shell;
@@ -55,7 +77,7 @@ public static class TrapHandler
         }
     }
 
-    public static void HandleEmergencyMoveTrap()
+    private static void HandleEmergencyMoveTrap()
     {
         PunchcardDefinitionV2 emergencyMoveCard = GraphUtil.GetPunchcardDefinitionById("MoveZone");
         State_MoveTurret moveNode = GraphUtil.FindFirstNode<State_MoveTurret>(emergencyMoveCard);
@@ -129,7 +151,7 @@ public static class TrapHandler
         Logger.Msg("Move trap complete.");
     }
 
-    public static void HandleCounterBatteryTrap()
+    private static void HandleCounterBatteryTrap()
     {
         // Not every mission has a CounterBatteryTimer instance, it's only instantiated by
         // the mission's own State_StartTimer node once that node's trigger fires.
@@ -188,7 +210,7 @@ public static class TrapHandler
         cbtInstance.StartTimer();
     }
 
-    public static void HandleSabotageTrap()
+    private static void HandleSabotageTrap()
     {
         DieselEngineController engine = Object.FindFirstObjectByType<DieselEngineController>();
 
