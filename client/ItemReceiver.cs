@@ -1,16 +1,10 @@
-using System;
 using System.Collections.Concurrent;
 using System.IO;
 using APNestClient.Data;
 using APNestClient.Exception;
-using APNestClient.ItemHandler;
-using APNestClient.Util;
 using Il2CppInterop.Runtime;
-using Il2CppSystem.Collections.Generic;
-using UnityEngine;
 using KeyNotFoundException = System.Collections.Generic.KeyNotFoundException;
 using Logger = APNestClient.ModLoader.Logger;
-using Random = System.Random;
 
 namespace APNestClient;
 
@@ -193,68 +187,6 @@ public class ItemReceiver
         {
             Logger.Error("Unhandled Exception:");
             Logger.Error(e.Message);
-        }
-    }
-
-    private void HandlePunchcardItem(string punchcardName)
-    {
-        Logger.Msg("Processing Punchcard: " + punchcardName);
-        
-        ProgressionManager progressionManager = RequireInstance(ProgressionManager.Instance, "Progression Manager");
-        RequisitionConsoleManager requisitionManager = RequireInstance(RequisitionConsoleManager.Instance, "Requisition Console Manager");
-
-        // guard against duplicate punchcards
-        if (progressionManager.IsCardUnlocked(punchcardName))
-        {
-            Logger.Msg("Punchcard already unlocked");
-            return;
-        }
-
-        PunchcardDefinitionV2 punchcard = GraphUtil.GetPunchcardDefinitionById(punchcardName);
-        List<PunchcardDefinitionV2> punchcardList = new();
-        punchcardList.Add(punchcard);
-
-        PunchcardUnlockGuard.AllowNextUnlock = true;
-        try
-        {
-            progressionManager.UnlockPunchcards(punchcardList.Cast<IEnumerable<PunchcardDefinitionV2>>());
-        }
-        finally
-        {
-            PunchcardUnlockGuard.AllowNextUnlock = false;
-        }
-        progressionManager.SaveProgression();
-        requisitionManager.AddNewCardsToDeck(punchcardList);
-
-        Logger.Msg("Added Punchcard: " + punchcardName);
-
-        GeneralUtil.RefreshMapCards();
-    }
-
-    private void HandleSpawnItem(string spawnName)
-    {
-        
-        
-        switch (spawnName)
-        {
-            case "SpawnPowderCharges":
-            {
-                PowderChargeInventory powderInventory = RequireInstance(PowderChargeInventory.Instance, "Powder Charge Inventory");
-                
-                Random rand = new();
-                powderInventory.AddCharges(rand.Next(5, 26));
-                break;
-            }
-            case "SpawnRequisitionPoints":
-            {
-                MissionStatsTracker statsTracker = RequireInstance(MissionStatsTracker.Instance, "Mission Stats Tracker");
-                
-                Random rand = new();
-                statsTracker.AddRequisitionPoints(rand.Next(10, 151));
-                break;
-            }
-            
-            
         }
     }
 

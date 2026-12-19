@@ -23,6 +23,16 @@ public static class SpawnHandler
                 HandleLocationReport(fireMission);
                 break;
             }
+            case "SpawnPowderCharges":
+            {
+                HandlePowderChargeSpawn();
+                break;
+            }
+            case "SpawnRequisitionPoints":
+            {
+                HandleRequisitionPointSpawn();
+                break;
+            }
         }
     }
 
@@ -114,5 +124,21 @@ public static class SpawnHandler
         fireMission.RegisterMapEntity(convoyEntity);
 
         GraphUtil.SubmitTeleprinterReport(convoyCard, convoyEntity.ID);
+    }
+
+    private static void HandlePowderChargeSpawn()
+    {
+        PowderChargeInventory powderInventory = ItemReceiver.RequireInstance(PowderChargeInventory.Instance, "Powder Charge Inventory");
+                
+        System.Random rand = new();
+        powderInventory.AddCharges(rand.Next(5, 26));
+    }
+
+    private static void HandleRequisitionPointSpawn()
+    {
+        MissionStatsTracker statsTracker = ItemReceiver.RequireInstance(MissionStatsTracker.Instance, "Mission Stats Tracker");
+                
+        System.Random rand = new();
+        statsTracker.AddRequisitionPoints(rand.Next(10, 151));
     }
 }
