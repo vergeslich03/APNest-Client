@@ -31,11 +31,11 @@ To install the mod under BepInEx, first install BepInEx: https://builds.bepinex.
 You will need BepInEx 6 bleeding-edge version for Windows (even on Linux, since the game is a Windows build and needs to run behind Proton),
 more specifically:
 
-`BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788+5b766a3.zip`
+`BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794+54792c7.zip`
 
 Direct link:
 
-https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip
+https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip
 
 Since bleeding-edge versions are not archived forever, please use the newest version. But be warned,
 the mod was not tested on another version and may be broken on it.
@@ -68,9 +68,9 @@ or manually edit the template yaml from this repo's release page or the Archipel
 ## Compatibility
 The latest version is tested for:
 
-- Game: 1.0 (1742)
+- Game: 1.1 (1945)
 - MelonLoader: v0.7.3
-- BepInEx: 6.0.0-be.788+5b766a3 (Unity.IL2CPP, win-x64)
+- BepInEx: 6.0.0-be.794+54792c7 (Unity.IL2CPP, win-x64)
 - Proton: 11.0
 
 ## Usage
