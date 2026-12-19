@@ -7,6 +7,11 @@ namespace APNestClient.ItemHandler;
 
 public static class SpawnHandler
 {
+    private const int PowderChargesMin = 5;
+    private const int PowderChargesMax = 25;
+    private const int RequisitionSlipsMin = 10;
+    private const int RequisitionSlipsMax= 150;
+    
     public static void HandleSpawn(ItemInfo item)
     {
         FireMission fireMission = ItemReceiver.RequireInstance(FireMission.Instance, "Fire Mission");
@@ -131,7 +136,7 @@ public static class SpawnHandler
         PowderChargeInventory powderInventory = ItemReceiver.RequireInstance(PowderChargeInventory.Instance, "Powder Charge Inventory");
                 
         System.Random rand = new();
-        powderInventory.AddCharges(rand.Next(5, 26));
+        powderInventory.AddCharges(rand.Next(PowderChargesMin, PowderChargesMax + 1));
     }
 
     private static void HandleRequisitionPointSpawn()
@@ -139,6 +144,6 @@ public static class SpawnHandler
         MissionStatsTracker statsTracker = ItemReceiver.RequireInstance(MissionStatsTracker.Instance, "Mission Stats Tracker");
                 
         System.Random rand = new();
-        statsTracker.AddRequisitionPoints(rand.Next(10, 151));
+        statsTracker.AddRequisitionPoints(rand.Next(RequisitionSlipsMin, RequisitionSlipsMax + 1));
     }
 }
