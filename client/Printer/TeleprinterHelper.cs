@@ -1,5 +1,5 @@
-using System.Linq;
 using APNestClient.ModLoader;
+using APNestClient.Util;
 using Il2CppSystem;
 using Il2CppSystem.Collections.Generic;
 
@@ -20,7 +20,7 @@ public static class TeleprinterHelper
         params string[] lines
     )
     {
-        Il2Cpp.Teleprinter teleprinter;
+        Teleprinter teleprinter;
         
         switch (target)
         {
@@ -45,10 +45,60 @@ public static class TeleprinterHelper
             linesList.Add(line);
         }
         
-        teleprinter.SignalAlarm(alarmState);
-        teleprinter.SubmitLines(
-            Guid.NewGuid().ToString(),
-            linesList.Cast<IEnumerable<string>>()
-        );
+        Submit(teleprinter, linesList, alarmState);
+    }
+    
+    public static void PrintCardReport(PunchcardDefinitionV2 card, string entityId)
+    {
+        State_TeleprinterText node = GraphUtil.FindFirstNode<State_TeleprinterText>(card);
+        if (node == null)
+        {
+            Logger.Warning($"No teleprinter node on card '{card.name}'");
+            return;
+        }
+
+        PrintNode(node, entityId);
+    }
+
+    public static void PrintNode(State_TeleprinterText node, string entityId)
+    {
+        string text = ResolveText(node, entityId);
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        List<string> lines = FireMissionTokenProcessor.ProcessBlock(text, new());
+        Submit(Teleprinter.GetTeleprinter(node.Printer), lines, node.AlarmState, node.OnlyQueue);
+    }
+
+    private static string ResolveText(State_TeleprinterText node, string entityId)
+    {
+        string text = node.Text?.Get();
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        foreach (State_TeleprinterText.StringReplacement placeholder in node.EntityIDToReplace)
+        {
+            text = text.Replace(placeholder.Text, entityId);
+        }
+
+        return text;
+    }
+
+    private static void Submit(
+        Teleprinter printer,
+        List<string> lines,
+        Teleprinter.TeleprinterAlarmState alarmState,
+        bool waitForTrigger = false)
+    {
+        printer.SubmitLines(Guid.NewGuid().ToString(), lines.Cast<IEnumerable<string>>(), null, waitForTrigger);
+
+        if (alarmState != Teleprinter.TeleprinterAlarmState.None)
+        {
+            printer.SignalAlarm(alarmState);
+        }
     }
 }
