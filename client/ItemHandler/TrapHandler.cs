@@ -6,7 +6,6 @@ using APNestClient.Util;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.Events;
-using static Il2Cpp.Teleprinter;
 using Logger = APNestClient.ModLoader.Logger;
 using Object = UnityEngine.Object;
 
@@ -175,14 +174,14 @@ public static class TrapHandler
 
         TeleprinterHelper.Print(
             TeleprinterType.Primary,
-            TeleprinterAlarmState.High,
+            Teleprinter.TeleprinterAlarmState.High,
             "COUNTER BATTERY",
             "COUNTER BATTERY",
             "COUNTER BATTERY"
         );
         TeleprinterHelper.Print(
             TeleprinterType.Secondary,
-            TeleprinterAlarmState.High,
+            Teleprinter.TeleprinterAlarmState.High,
             "------------------------------------",
             "ENEMY ARTILLERY SPOTTED IN SECTOR " + gridRef.Location,
             "------------------------------------"
@@ -242,14 +241,14 @@ public static class TrapHandler
         
         TeleprinterHelper.Print(
             TeleprinterType.Primary,
-            TeleprinterAlarmState.High,
+            Teleprinter.TeleprinterAlarmState.High,
             "SABOTAGE",
             "SABOTAGE",
             "SABOTAGE"
         );
         TeleprinterHelper.Print(
             TeleprinterType.Secondary,
-            TeleprinterAlarmState.High,
+            Teleprinter.TeleprinterAlarmState.High,
             "----------------------------------------------------",
             "ANTI-MONARCHISTS HAVE SABOTAGED YOUR IRON NEST",
             "ENGINES HAVE BEEN DISABLED",
@@ -284,7 +283,7 @@ public static class TrapHandler
             State_TeleprinterText teleprinterNode = node.TryCast<State_TeleprinterText>();
             if (teleprinterNode != null && finishReports.Contains(teleprinterNode.Pointer) == onFinish)
             {
-                GraphUtil.SubmitTeleprinterReport(teleprinterNode, "");
+                TeleprinterHelper.PrintNode(teleprinterNode, "");
             }
         }
     }
