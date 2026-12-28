@@ -9,32 +9,32 @@ namespace APNestClient.Printer;
 public static class TertiaryTeleprinter
 {
     // register the clone as its own printer (so no overlap with one of the others occurs
-    public const Il2Cpp.Teleprinter.Teleprinters Type = (Il2Cpp.Teleprinter.Teleprinters)2;
+    public const Teleprinter.Teleprinters Type = (Teleprinter.Teleprinters)2;
 
     private const string PaperName = "Text Logger Collider";
 
     // hand-picked spot to the left of the secondary 
-    private static readonly Vector3 WallPoint = new Vector3(3.617f, -0.266f, -22.134f);
-    private static readonly Vector3 WallNormal = new Vector3(-1f, 0f, 0f);
+    private static readonly Vector3 WallPoint = new(3.617f, -0.266f, -22.134f);
+    private static readonly Vector3 WallNormal = new(-1f, 0f, 0f);
     private const float WallOffset = 0.12f;
     private const float TextYaw = 90f + 30f; // small rotation to make it more readable
-    private static readonly Vector3 WallSlide = new Vector3(0f, 0f, 0.15f);
+    private static readonly Vector3 WallSlide = new(0f, 0f, 0.15f);
 
     // 'paper' behind the text (spoiler: it's just an off-white rectangle
     private const float PaperThickness = 0.002f;
     private const float PaperGap = 0.005f;
     private const float PaperExtraWidth = 0.4f; // fine tune width for AP messages
     private const float PaperMargin = 0.03f;
-    private static readonly Color PaperColor = new Color(0.92f, 0.90f, 0.82f, 1f);
+    private static readonly Color PaperColor = new(0.92f, 0.90f, 0.82f, 1f);
 
-    private static Il2Cpp.Teleprinter _printer;
+    private static Teleprinter _printer;
     private static Transform _rig;
     private static Transform _orders;
     private static int _lastAttemptGeneration = -1;
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int StencilComp = Shader.PropertyToID("_StencilComp");
 
-    public static Il2Cpp.Teleprinter Printer => _printer != null ? _printer : null;
+    public static Teleprinter Printer => _printer != null ? _printer : null;
 
     public static void Tick()
     {
@@ -74,7 +74,7 @@ public static class TertiaryTeleprinter
 
     private static void Create()
     {
-        Il2Cpp.Teleprinter source = Il2Cpp.Teleprinter.GetTeleprinter(Il2Cpp.Teleprinter.Teleprinters.Secondary);
+        Teleprinter source = Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Secondary);
         if (source == null)
         {
             Logger.Warning("Tertiary teleprinter: Secondary teleprinter not found");
@@ -86,7 +86,7 @@ public static class TertiaryTeleprinter
 
         // inactive rig so the clone's Awake (which registers into the lookup by
         // TeleprinterType) only runs after I changed the type
-        GameObject rig = new GameObject("[AP Teleprinter]");
+        GameObject rig = new("[AP Teleprinter]");
         rig.SetActive(false);
         // parent under the printers' scene root so the clones are unloaded together with them
         rig.transform.SetParent(source.transform.root, false);
@@ -117,7 +117,7 @@ public static class TertiaryTeleprinter
         _orders = clone.transform;
         PlaceRig(WallPoint + WallNormal * WallOffset + WallSlide, Quaternion.Euler(0f, TextYaw, 0f));
 
-        Il2Cpp.Teleprinter printer = clone.GetComponent<Il2Cpp.Teleprinter>();
+        Teleprinter printer = clone.GetComponent<Teleprinter>();
         printer.TeleprinterType = Type;
 
         // persistent listeners point at the Secondary's lamps
@@ -155,7 +155,7 @@ public static class TertiaryTeleprinter
         printer.ClearAll();
         _printer = printer;
 
-        List<string> test = new List<string>();
+        List<string> test = new();
         test.Add("Connection to Supply Company 'Archipelago' established.");
         Print(test);
     }
@@ -236,7 +236,7 @@ public static class TertiaryTeleprinter
         float paperLeft = paper.localPosition.x + paperWidth / 2f;
         float width = paperWidth - 2f * PaperMargin;
 
-        rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
+        rect.sizeDelta = new(width, rect.sizeDelta.y);
 
         TMP_Text tmp = orders.GetComponent<TMP_Text>();
         if (tmp != null)
@@ -246,7 +246,7 @@ public static class TertiaryTeleprinter
         }
 
         Vector3 pos = orders.localPosition;
-        orders.localPosition = new Vector3(paperLeft - PaperMargin - rect.pivot.x * width, pos.y, pos.z);
+        orders.localPosition = new(paperLeft - PaperMargin - rect.pivot.x * width, pos.y, pos.z);
     }
 
     private const float StencilCompareAlways = 8f;
@@ -260,7 +260,7 @@ public static class TertiaryTeleprinter
             return;
         }
 
-        Material unmasked = new Material(shared);
+        Material unmasked = new(shared);
         unmasked.name = shared.name + " (AP unmasked)";
         unmasked.SetFloat(StencilComp, StencilCompareAlways);
         text.fontSharedMaterial = unmasked;
