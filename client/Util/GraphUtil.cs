@@ -36,35 +36,4 @@ public static class GraphUtil
         
         return null;
     }
-
-    public static void SubmitTeleprinterReport(PunchcardDefinitionV2 punchcard, string entityId)
-    {
-       SubmitTeleprinterReport(FindFirstNode<State_TeleprinterText>(punchcard), entityId);
-    }
-
-    public static void SubmitTeleprinterReport(State_TeleprinterText teleprinterNode, string entityId)
-    {
-       if (teleprinterNode != null)
-       {
-           string text = teleprinterNode.Text != null ? teleprinterNode.Text.Get() : null;
-           if (string.IsNullOrEmpty(text))
-           {
-               return;
-           }
-           
-           foreach (State_TeleprinterText.StringReplacement replacement in teleprinterNode.EntityIDToReplace)
-           {
-               text = text.Replace(replacement.Text, entityId);
-           }
-
-           List<string> lines = FireMissionTokenProcessor.ProcessBlock(text, new());
-           Il2Cpp.Teleprinter printer = Teleprinter.GetTeleprinter(teleprinterNode.Printer);
-           printer.SubmitLines(Guid.NewGuid().ToString(), lines.Cast<Il2CppSystem.Collections.Generic.IEnumerable<string>>(), null, teleprinterNode.WaitUntilComplete);
-
-           if (teleprinterNode.AlarmState != Teleprinter.TeleprinterAlarmState.None)
-           {
-               printer.SignalAlarm(teleprinterNode.AlarmState);
-           }
-       }
-    }
 }
