@@ -1,7 +1,6 @@
 using APNestClient.Data;
+using APNestClient.Printer;
 using APNestClient.Util;
-using UnityEngine;
-using Logger = APNestClient.ModLoader.Logger;
 
 namespace APNestClient.ItemHandler;
 
@@ -45,7 +44,7 @@ public static class SpawnHandler
 
         string spotterId = MissionUtil.SpawnEntity(spotterCard);
 
-        GraphUtil.SubmitTeleprinterReport(spotterCard, spotterId);
+        TeleprinterHelper.PrintCardReport(spotterCard, spotterId);
     }
 
     private static void HandleLocationReport()
@@ -59,7 +58,7 @@ public static class SpawnHandler
             return;
         }
 
-        GraphUtil.SubmitTeleprinterReport(convoyCard, convoyId);
+        TeleprinterHelper.PrintCardReport(convoyCard, convoyId);
     }
 
     private static void HandlePowderChargeSpawn()
