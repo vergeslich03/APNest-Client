@@ -355,7 +355,7 @@ public class APSession
         {
             case "mission_15":
             {
-                _neededChecksForGoal.Add("Mission 15: White Shells");
+                _neededChecksForGoal.Add(DataHolders.Missions[14].APName);
                 break;
             }
             case "all_endings":
