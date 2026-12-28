@@ -20,12 +20,12 @@ public static class SpawnHandler
         {
             case "SpawnSpotter":
             {
-                HandleSpotter(fireMission);
+                HandleSpotter();
                 break;
             }
             case "SpawnLocationReport":
             {
-                HandleLocationReport(fireMission);
+                HandleLocationReport();
                 break;
             }
             case "SpawnPowderCharges":
@@ -41,94 +41,27 @@ public static class SpawnHandler
         }
     }
 
-    private static void HandleSpotter(FireMission fireMission)
+    private static void HandleSpotter()
     {
         PunchcardDefinitionV2 spotterCard = GraphUtil.GetPunchcardDefinitionById("Spotter");
 
-        string spotterId = null;
-        EntityRoles spotterRole = EntityRoles.Ally;
-        TextIdentifier spotterDisplayName = null;
-        int spotterHealth = 0;
-        int spotterArmour = 0;
-        string spotterIconID = null;
-        MapEntityStates spotterState = MapEntityStates.None;
-        
-        foreach (Node node in spotterCard.Graph.nodes)
-        {
-            State_SpawnMapEntity mapEntityCandidate = node.TryCast<State_SpawnMapEntity>();
-            if (mapEntityCandidate != null)
-            {
-                spotterId = mapEntityCandidate.ID;
-                spotterRole = mapEntityCandidate.Role;
-                spotterDisplayName = mapEntityCandidate.DisplayName;
-                spotterHealth = mapEntityCandidate.Health;
-                spotterArmour = mapEntityCandidate.Armour;
-                spotterIconID = mapEntityCandidate.Icon.ID;
-                spotterState = mapEntityCandidate.StartingState;
-                break;
-            }
-        }
+        string spotterId = ItemHandler.SpawnEntity(spotterCard);
 
-        if (spotterId == null)
-        {
-            Logger.Warning("Could not find Spotter Node");
-            return;
-        }
-
-        Il2CppSystem.Random spawnRand = new();
-        Zone spawnZone = MissionUtil.RandomZone(spotterRole);
-        GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-        Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
-
-        MapEntity spotterEntity = fireMission.CreateMapEntity(spotterId, spotterDisplayName, 0, pos, spotterRole, spotterHealth, spotterArmour, 0, spotterState, spotterIconID);
-        fireMission.RegisterMapEntity(spotterEntity);
-
-        GraphUtil.SubmitTeleprinterReport(spotterCard, spotterEntity.ID);
+        GraphUtil.SubmitTeleprinterReport(spotterCard, spotterId);
     }
 
-    private static void HandleLocationReport(FireMission fireMission)
+    private static void HandleLocationReport()
     {
         PunchcardDefinitionV2 convoyCard = GraphUtil.GetPunchcardDefinitionById("LocationReport");
 
-        string convoyId = null;
-        EntityRoles convoyRole = EntityRoles.Ally;
-        TextIdentifier convoyDisplayName = null;
-        int convoyHealth = 0;
-        int convoyArmour = 0;
-        string convoyIconID = null;
-        MapEntityStates convoyState = MapEntityStates.None;
-        
-        foreach (Node node in convoyCard.Graph.nodes)
-        {
-            State_SpawnMapEntity mapEntityCandidate = node.TryCast<State_SpawnMapEntity>();
-            if (mapEntityCandidate != null)
-            {
-                convoyId = mapEntityCandidate.ID;
-                convoyRole = mapEntityCandidate.Role;
-                convoyDisplayName = mapEntityCandidate.DisplayName;
-                convoyHealth = mapEntityCandidate.Health;
-                convoyArmour = mapEntityCandidate.Armour;
-                convoyIconID = mapEntityCandidate.Icon.ID;
-                convoyState = mapEntityCandidate.StartingState;
-                break;
-            }
-        }
+        string convoyId = ItemHandler.SpawnEntity(convoyCard);
 
         if (convoyId == null)
         {
-            Logger.Warning("Could not find LocationReport Node");
             return;
         }
-        
-        Il2CppSystem.Random spawnRand = new();
-        Zone spawnZone = MissionUtil.RandomZone(convoyRole);
-        GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-        Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
 
-        MapEntity convoyEntity = fireMission.CreateMapEntity(convoyId, convoyDisplayName, 0, pos, convoyRole, convoyHealth, convoyArmour, 0, convoyState, convoyIconID);
-        fireMission.RegisterMapEntity(convoyEntity);
-
-        GraphUtil.SubmitTeleprinterReport(convoyCard, convoyEntity.ID);
+        GraphUtil.SubmitTeleprinterReport(convoyCard, convoyId);
     }
 
     private static void HandlePowderChargeSpawn()
