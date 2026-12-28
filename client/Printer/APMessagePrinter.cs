@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Text;
+using APNestClient.Printer;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.MessageLog.Parts;
+using HarmonyLib;
 using Il2CppSystem.Collections.Generic;
 
 namespace APNestClient;
@@ -34,7 +36,7 @@ public class APMessagePrinter
         // the tertiary is created a frame after the mission is ready, keep messages queued until then
         if (TertiaryTeleprinter.Printer == null) { return; }
 
-        List<string> messages = new();
+        string[] messages = [];
 
         int count = _messageQueue.Count;
 
@@ -43,10 +45,10 @@ public class APMessagePrinter
         for (int c = 0; c < count; c++)
         {
             _messageQueue.TryDequeue(out string msg);
-            messages.Add(msg);
+            messages.AddItem(msg);
         }
 
-        TeleprinterHelper.printTextOnTeleprinter(messages, TeleprinterType.Archipelago, Teleprinter.TeleprinterAlarmState.None);
+        TeleprinterHelper.Print(TeleprinterType.Archipelago, Teleprinter.TeleprinterAlarmState.None, messages);
     }
 
     private static string ToRichText(LogMessage message)

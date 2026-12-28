@@ -1,11 +1,12 @@
 using System;
 using APNestClient.Data;
 using APNestClient.Exception;
+using APNestClient.Printer;
 using APNestClient.Util;
 using Il2CppInterop.Runtime;
-using Il2CppSystem.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using static Il2Cpp.Teleprinter;
 using Logger = APNestClient.ModLoader.Logger;
 using Object = UnityEngine.Object;
 
@@ -171,27 +172,20 @@ public static class TrapHandler
             "Enemy Field Artillery",
             1
         );
-        
-        List<string> cbtLinesPrimary = new();
-        List<string> cbtLinesSecondary = new();
-        
-        cbtLinesPrimary.Add("COUNTER BATTERY");
-        cbtLinesPrimary.Add("COUNTER BATTERY");
-        cbtLinesPrimary.Add("COUNTER BATTERY");
-                
-        cbtLinesSecondary.Add("------------------------------------");
-        cbtLinesSecondary.Add("ENEMY ARTILLERY SPOTTED IN SECTOR " + gridRef.Location);
-        cbtLinesSecondary.Add("------------------------------------");
 
-        TeleprinterHelper.printTextOnTeleprinter(
-            cbtLinesPrimary,
+        TeleprinterHelper.Print(
             TeleprinterType.Primary,
-            Teleprinter.TeleprinterAlarmState.High
+            TeleprinterAlarmState.High,
+            "COUNTER BATTERY",
+            "COUNTER BATTERY",
+            "COUNTER BATTERY"
         );
-        TeleprinterHelper.printTextOnTeleprinter(
-            cbtLinesSecondary,
+        TeleprinterHelper.Print(
             TeleprinterType.Secondary,
-            Teleprinter.TeleprinterAlarmState.High
+            TeleprinterAlarmState.High,
+            "------------------------------------",
+            "ENEMY ARTILLERY SPOTTED IN SECTOR " + gridRef.Location,
+            "------------------------------------"
         );
                 
         cbtInstance.StartTimer();
@@ -246,28 +240,21 @@ public static class TrapHandler
         
         _lastSabotagedGeneration =  MissionReadyGuard.MissionGeneration;
         
-        List<string> sabotageLinesPrimary = new();
-        List<string> sabotageLinesSecondary = new();
-        
-        sabotageLinesPrimary.Add("SABOTAGE");
-        sabotageLinesPrimary.Add("SABOTAGE");
-        sabotageLinesPrimary.Add("SABOTAGE");
-        
-        sabotageLinesSecondary.Add("----------------------------------------------------");
-        sabotageLinesSecondary.Add("ANTI-MONARCHISTS HAVE SABOTAGED YOUR IRON NEST");
-        sabotageLinesSecondary.Add("ENGINES HAVE BEEN DISABLED");
-        sabotageLinesSecondary.Add("PRESSURE DROPS IN SEVERAL CRITICAL SYSTEMS DETECTED");
-        sabotageLinesSecondary.Add("----------------------------------------------------");
-        
-        TeleprinterHelper.printTextOnTeleprinter(
-            sabotageLinesPrimary,
+        TeleprinterHelper.Print(
             TeleprinterType.Primary,
-            Teleprinter.TeleprinterAlarmState.High
+            TeleprinterAlarmState.High,
+            "SABOTAGE",
+            "SABOTAGE",
+            "SABOTAGE"
         );
-        TeleprinterHelper.printTextOnTeleprinter(
-            sabotageLinesSecondary,
+        TeleprinterHelper.Print(
             TeleprinterType.Secondary,
-            Teleprinter.TeleprinterAlarmState.High
+            TeleprinterAlarmState.High,
+            "----------------------------------------------------",
+            "ANTI-MONARCHISTS HAVE SABOTAGED YOUR IRON NEST",
+            "ENGINES HAVE BEEN DISABLED",
+            "PRESSURE DROPS IN SEVERAL CRITICAL SYSTEMS DETECTED",
+            "----------------------------------------------------"
         );
     }
 

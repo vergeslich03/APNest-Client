@@ -4,12 +4,12 @@ using UnityEngine.Events;
 using Logger = APNestClient.ModLoader.Logger;
 using Object = UnityEngine.Object;
 
-namespace APNestClient;
+namespace APNestClient.Printer;
 
 public static class TertiaryTeleprinter
 {
     // register the clone as its own printer (so no overlap with one of the others occurs
-    public const Teleprinter.Teleprinters Type = (Teleprinter.Teleprinters)2;
+    public const Il2Cpp.Teleprinter.Teleprinters Type = (Il2Cpp.Teleprinter.Teleprinters)2;
 
     private const string PaperName = "Text Logger Collider";
 
@@ -27,14 +27,14 @@ public static class TertiaryTeleprinter
     private const float PaperMargin = 0.03f;
     private static readonly Color PaperColor = new Color(0.92f, 0.90f, 0.82f, 1f);
 
-    private static Teleprinter _printer;
+    private static Il2Cpp.Teleprinter _printer;
     private static Transform _rig;
     private static Transform _orders;
     private static int _lastAttemptGeneration = -1;
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int StencilComp = Shader.PropertyToID("_StencilComp");
 
-    public static Teleprinter Printer => _printer != null ? _printer : null;
+    public static Il2Cpp.Teleprinter Printer => _printer != null ? _printer : null;
 
     public static void Tick()
     {
@@ -74,7 +74,7 @@ public static class TertiaryTeleprinter
 
     private static void Create()
     {
-        Teleprinter source = Teleprinter.GetTeleprinter(Teleprinter.Teleprinters.Secondary);
+        Il2Cpp.Teleprinter source = Il2Cpp.Teleprinter.GetTeleprinter(Il2Cpp.Teleprinter.Teleprinters.Secondary);
         if (source == null)
         {
             Logger.Warning("Tertiary teleprinter: Secondary teleprinter not found");
@@ -117,7 +117,7 @@ public static class TertiaryTeleprinter
         _orders = clone.transform;
         PlaceRig(WallPoint + WallNormal * WallOffset + WallSlide, Quaternion.Euler(0f, TextYaw, 0f));
 
-        Teleprinter printer = clone.GetComponent<Teleprinter>();
+        Il2Cpp.Teleprinter printer = clone.GetComponent<Il2Cpp.Teleprinter>();
         printer.TeleprinterType = Type;
 
         // persistent listeners point at the Secondary's lamps

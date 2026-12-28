@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using APNestClient.Data;
 using APNestClient.ModLoader;
+using APNestClient.Printer;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Enums;
@@ -419,22 +420,25 @@ public class APSession
             PendingRemoteDeathLink = false;
             return;
         }
-
-        Il2CppSystem.Collections.Generic.List<string> deathLinkLinesPrimary = new();
-        deathLinkLinesPrimary.Add("----------------------------");
-        deathLinkLinesPrimary.Add("Your Allies have failed you.");
-        deathLinkLinesPrimary.Add("----------------------------");
-
-        Il2CppSystem.Collections.Generic.List<string> deathLinkLinesSecondary = new();
-        deathLinkLinesSecondary.Add("----------------------------");
-        deathLinkLinesSecondary.Add(deathLink.Source + " sent Death-Link:");
-        deathLinkLinesSecondary.Add(deathLink.Cause);
-        deathLinkLinesSecondary.Add("----------------------------");
         
         try
         {
-            TeleprinterHelper.printTextOnTeleprinter(deathLinkLinesPrimary, TeleprinterType.Primary, Teleprinter.TeleprinterAlarmState.High);
-            TeleprinterHelper.printTextOnTeleprinter(deathLinkLinesSecondary, TeleprinterType.Secondary, Teleprinter.TeleprinterAlarmState.High);
+            TeleprinterHelper.Print(
+                TeleprinterType.Primary,
+                Teleprinter.TeleprinterAlarmState.High,
+                "----------------------------",
+                "Your Allies have failed you.",
+                "----------------------------"
+            );
+            
+            TeleprinterHelper.Print(
+                TeleprinterType.Secondary,
+                Teleprinter.TeleprinterAlarmState.High,
+                "----------------------------",
+                deathLink.Source + " sent Death-Link:",
+                deathLink.Cause,
+                "----------------------------"
+            );
             CounterBatteryTimer timer = CbHelper.GetOrSpawnCbtTimer();
             
             if (!timer.IsRunning)

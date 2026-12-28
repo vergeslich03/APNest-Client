@@ -57,8 +57,8 @@ public static class GraphUtil
                text = text.Replace(replacement.Text, entityId);
            }
 
-           Il2CppSystem.Collections.Generic.List<string> lines = FireMissionTokenProcessor.ProcessBlock(text, new Il2CppSystem.Collections.Generic.Dictionary<string, GridReference>());
-           Teleprinter printer = Teleprinter.GetTeleprinter(teleprinterNode.Printer);
+           List<string> lines = FireMissionTokenProcessor.ProcessBlock(text, new());
+           Il2Cpp.Teleprinter printer = Teleprinter.GetTeleprinter(teleprinterNode.Printer);
            printer.SubmitLines(Guid.NewGuid().ToString(), lines.Cast<Il2CppSystem.Collections.Generic.IEnumerable<string>>(), null, teleprinterNode.WaitUntilComplete);
 
            if (teleprinterNode.AlarmState != Teleprinter.TeleprinterAlarmState.None)
