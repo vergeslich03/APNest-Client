@@ -125,8 +125,7 @@ public static class TrapHandler
                 return;
             }
 
-            GridReference moveGridRef = targetZone.GetRandomGridPosition(new());
-            targetPos = moveGridRef.GetLocation(gridBounds);
+            (_, targetPos) = MissionUtil.GetRandomPositionInZone(fireMission, targetZone);
         }
         else
         {
@@ -149,8 +148,6 @@ public static class TrapHandler
         {
             SubmitCardReports(emergencyMoveCard, finishReports, true);
         });
-
-        Logger.Msg("Move trap complete.");
     }
 
     private static void HandleCounterBatteryTrap()
@@ -166,7 +163,7 @@ public static class TrapHandler
         CounterBatteryTimer cbtInstance = CbHelper.GetOrSpawnCbtTimer();
         cbtInstance.AddTime(CbtDefaultTime);
         
-        GridReference gridRef = ItemHandler.SpawnEntity(
+        GridReference gridRef = MissionUtil.SpawnEntity(
             CbDefaultID,
             "APArtillery",
             EntityRoles.Enemy,

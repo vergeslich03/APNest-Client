@@ -14,8 +14,6 @@ public static class SpawnHandler
     
     public static void HandleSpawn(ItemInfo item)
     {
-        FireMission fireMission = ItemReceiver.RequireInstance(FireMission.Instance, "Fire Mission");
-        
         switch (item.GameId)
         {
             case "SpawnSpotter":
@@ -45,7 +43,7 @@ public static class SpawnHandler
     {
         PunchcardDefinitionV2 spotterCard = GraphUtil.GetPunchcardDefinitionById("Spotter");
 
-        string spotterId = ItemHandler.SpawnEntity(spotterCard);
+        string spotterId = MissionUtil.SpawnEntity(spotterCard);
 
         GraphUtil.SubmitTeleprinterReport(spotterCard, spotterId);
     }
@@ -54,7 +52,7 @@ public static class SpawnHandler
     {
         PunchcardDefinitionV2 convoyCard = GraphUtil.GetPunchcardDefinitionById("LocationReport");
 
-        string convoyId = ItemHandler.SpawnEntity(convoyCard);
+        string convoyId = MissionUtil.SpawnEntity(convoyCard);
 
         if (convoyId == null)
         {
