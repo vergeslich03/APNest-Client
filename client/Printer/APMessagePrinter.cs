@@ -5,7 +5,6 @@ using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.MessageLog.Parts;
 using HarmonyLib;
-using Il2CppSystem.Collections.Generic;
 
 namespace APNestClient;
 
