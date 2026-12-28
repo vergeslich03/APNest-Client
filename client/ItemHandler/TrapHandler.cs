@@ -166,26 +166,14 @@ public static class TrapHandler
         CounterBatteryTimer cbtInstance = CbHelper.GetOrSpawnCbtTimer();
         cbtInstance.AddTime(CbtDefaultTime);
         
-        FireMission fireMission = ItemReceiver.RequireInstance(FireMission.Instance, "Fire Mission");
-        
-        Il2CppSystem.Random spawnRand = new();
-        Zone spawnZone = MissionUtil.RandomZone(EntityRoles.Enemy);
-        GridReference gridRef = spawnZone.GetRandomGridPosition(spawnRand);
-        Vector3 pos = gridRef.GetLocation(fireMission.GetGridBounds());
-
-        MapEntity artyEntity = fireMission.CreateMapEntity(
+        GridReference gridRef = ItemHandler.SpawnEntity(
             CbDefaultID,
-            new("APArtillery"),
-            0,
-            pos,
-            EntityRoles.Artillery | EntityRoles.Enemy,
-            1,
-            0,
-            1,
-            MapEntityStates.None,
-            "Enemy Field Artillery"
+            "APArtillery",
+            EntityRoles.Enemy,
+            EntityRoles.Artillery,
+            "Enemy Field Artillery",
+            1
         );
-        fireMission.RegisterMapEntity(artyEntity);
         
         List<string> cbtLinesPrimary = new();
         List<string> cbtLinesSecondary = new();
