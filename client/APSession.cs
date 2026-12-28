@@ -24,13 +24,15 @@ public enum APConnectionState
 [SuppressMessage("ReSharper", "InconsistentlySynchronizedField")]
 public class APSession
 {
+    public const string GameName = "IRON NEST: Heavy Turret Simulator";
+    
     public static readonly string DataDirectory = ModLoaderPaths.DataDirectory;
     private readonly string _locationsQueueFile;
     private readonly string _itemIndexFile;
     private readonly string _seedFile;
 
-    private static readonly object LocationQueueLock = new object();
-    private static readonly object ItemIndexLock = new object();
+    private static readonly object LocationQueueLock = new();
+    private static readonly object ItemIndexLock = new();
     
     private readonly ConcurrentQueue<string> _pendingLocations = new();
     private readonly ConcurrentQueue<string> _pendingItemNames = new();
@@ -92,127 +94,159 @@ public class APSession
         _connectionState = APConnectionState.Connecting;
         try
         {
-            _session = ArchipelagoSessionFactory.CreateSession(host, port);
-            LoginResult connResult = _session.TryConnectAndLogin(
-                "IRON NEST: Heavy Turret Simulator",
-                slotName,
-                ItemsHandlingFlags.IncludeOwnItems,
-                new Version(0, 6, 7),
-                ["AP", "APNest"],
-                null,
-                password
-            );
+            LoginSuccessful login = TryLogin(host, port, slotName, password);
 
-            if (connResult is LoginFailure errorResult)
+            if (login == null)
             {
-                _connectionState = APConnectionState.Failed;
-                _loginFailureReason = errorResult.Errors[0];
-                Logger.Warning("Failed to connect to Archipelago: " + _loginFailureReason);
                 return;
             }
-
-            var login = (LoginSuccessful)connResult;
-            _slotData = login.SlotData;
             
-            _goal = _slotData.TryGetValue("goal",  out var goal) ? goal.ToString() : "mission_15";
-            _medalTier = _slotData.TryGetValue("medal_tier", out var medalTier) ? medalTier.ToString() : "bronze";
-            _deathLinkEnabled = _slotData.TryGetValue("death_link", out var enabled) && Convert.ToBoolean(enabled);
+            _slotData = login.SlotData;
+            ReadSlotData();
             
             _connectionState = APConnectionState.Connected;
             Logger.Msg("Successfully Connected to Archipelago, have fun!");
 
             BuildGoalChecklist();
 
-            _messagePrinter = new();
+            _messagePrinter = new APMessagePrinter();
             _session.MessageLog.OnMessageReceived += message => _messagePrinter.Enqueue(message);
             
-            string currentSeed = _session.RoomState.Seed;
-            if (!File.Exists(_seedFile))
-            {
-                File.Create(_seedFile).Close();
-                List<string> tmpList = new();
-                tmpList.Add(currentSeed);
-                File.WriteAllLines(_seedFile, tmpList);
-            }
-            if (File.ReadAllLines(_seedFile)[0] != currentSeed)
-            {
-                Logger.Warning("New Seed detected");
-
-                lock (LocationQueueLock)
-                {
-                    _pendingLocations.Clear();
-                    File.WriteAllLines(_locationsQueueFile, _pendingLocations);
-                }
-                
-                _pendingItemNames.Clear();
-                SeedChanged?.Invoke();
-                _sentGoal = false;
-
-                List<string> tmpList = new();
-                tmpList.Add(currentSeed);
-                File.WriteAllLines(_seedFile, tmpList);
-                File.Delete(_itemIndexFile);
-                ProgressionManager.Instance.ResetAllUserProgress();
-            }
-            
-            List<string> locationBatch = new List<string>();
-            while (_pendingLocations.TryDequeue(out string location))
-            {
-                locationBatch.Add(location);
-            }
-            
-            SendLocationChecks(locationBatch.ToArray());
-
-            lock (LocationQueueLock)
-            {
-                File.WriteAllLines(_locationsQueueFile, _pendingLocations);
-            }
-            
-            Logger.Msg("Location Check Queue flushed.");
-
-            try
-            {
-                Int32.TryParse(File.ReadAllLines(_itemIndexFile)[0], out _lastItemIndexHandled);
-            }
-            catch (FileNotFoundException)
-            {
-            }
-            
-
-            int itemCounter = 0;
-            while (_session.Items.Any())
-            {
-                if (itemCounter <= _lastItemIndexHandled)
-                {
-                    _session.Items.DequeueItem();
-                    itemCounter++;
-                    continue;
-                }
-                
-                ReceiveItem();
-                itemCounter++;
-            }
-            
-            Logger.Msg("Pending Items flushed.");
+            HandleSeedChange();
+            FlushPendingLocations();
+            ItemCatchup();
 
             _session.Items.ItemReceived += _ => ReceiveItem();
-            
-            if (_deathLinkEnabled)
-            {
-                _deathLinkFactory = new(slotName);
-                _deathLinkService = _session.CreateDeathLinkService();
-                _deathLinkService.EnableDeathLink();
 
-                _deathLinkService.OnDeathLinkReceived += deathLink => _pendingDeathLinks.Enqueue(deathLink);
-                
-                Logger.Msg("Death-Link enabled, watch for friendly fire.");
-            }
+            EnableDeathLink(slotName);
         }
         catch (System.Exception e)
         {
             _connectionState = APConnectionState.Failed;
             _loginFailureReason = e.Message;
             Logger.Warning("Failed to open Archipelago Connection: " + e.Message);
+        }
+    }
+
+    private LoginSuccessful TryLogin(string host, int port, string slotName, string password)
+    {
+        _session = ArchipelagoSessionFactory.CreateSession(host, port);
+        LoginResult connResult = _session.TryConnectAndLogin(
+            GameName,
+            slotName,
+            ItemsHandlingFlags.IncludeOwnItems,
+            new Version(0, 6, 7),
+            ["AP", "APNest"],
+            null,
+            password
+        );
+
+        if (connResult is LoginFailure errorResult)
+        {
+            _connectionState = APConnectionState.Failed;
+            _loginFailureReason = errorResult.Errors[0];
+            Logger.Warning("Failed to connect to Archipelago: " + _loginFailureReason);
+            return null;
+        }
+
+        return (LoginSuccessful)connResult;
+    }
+
+    private void ReadSlotData()
+    {
+        _goal = _slotData.TryGetValue("goal",  out var goal) ? goal.ToString() : "mission_15";
+        _medalTier = _slotData.TryGetValue("medal_tier", out var medalTier) ? medalTier.ToString() : "bronze";
+        _deathLinkEnabled = _slotData.TryGetValue("death_link", out var enabled) && Convert.ToBoolean(enabled);
+    }
+
+    private void HandleSeedChange()
+    {
+        string currentSeed = _session.RoomState.Seed;
+        if (!File.Exists(_seedFile))
+        {
+            List<string> tmpList = new();
+            tmpList.Add(currentSeed);
+            File.WriteAllLines(_seedFile, tmpList);
+        }
+        if (File.ReadAllLines(_seedFile)[0] != currentSeed)
+        {
+            Logger.Warning("New Seed detected");
+
+            lock (LocationQueueLock)
+            {
+                _pendingLocations.Clear();
+                File.WriteAllLines(_locationsQueueFile, _pendingLocations);
+            }
+                
+            _pendingItemNames.Clear();
+            SeedChanged?.Invoke();
+            _sentGoal = false;
+
+            List<string> tmpList = new();
+            tmpList.Add(currentSeed);
+            File.WriteAllLines(_seedFile, tmpList);
+            File.Delete(_itemIndexFile);
+            ProgressionManager.Instance.ResetAllUserProgress();
+        }
+    }
+
+    private void FlushPendingLocations()
+    {
+        List<string> locationBatch = new();
+        while (_pendingLocations.TryDequeue(out string location))
+        {
+            locationBatch.Add(location);
+        }
+            
+        SendLocationChecks(locationBatch.ToArray());
+        
+        lock (LocationQueueLock)
+        {
+            File.WriteAllLines(_locationsQueueFile, _pendingLocations);
+        }
+            
+        Logger.Msg("Location Check Queue flushed.");
+    }
+
+    private void ItemCatchup()
+    {
+        try
+        {
+            Int32.TryParse(File.ReadAllLines(_itemIndexFile)[0], out _lastItemIndexHandled);
+        }
+        catch (FileNotFoundException)
+        {
+        }
+            
+
+        int itemCounter = 0;
+        while (_session.Items.Any())
+        {
+            if (itemCounter <= _lastItemIndexHandled)
+            {
+                _session.Items.DequeueItem();
+                itemCounter++;
+                continue;
+            }
+                
+            ReceiveItem();
+            itemCounter++;
+        }
+            
+        Logger.Msg("All items caught up.");
+    }
+
+    private void EnableDeathLink(string slotName)
+    {
+        if (_deathLinkEnabled)
+        {
+            _deathLinkFactory = new(slotName);
+            _deathLinkService = _session.CreateDeathLinkService();
+            _deathLinkService.EnableDeathLink();
+
+            _deathLinkService.OnDeathLinkReceived += deathLink => _pendingDeathLinks.Enqueue(deathLink);
+                
+            Logger.Msg("Death-Link enabled, watch for friendly fire.");
         }
     }
     
@@ -279,7 +313,7 @@ public class APSession
         List<long> foundIds = new();
         foreach (string name in names)
         {
-            long id = _session.Locations.GetLocationIdFromName("IRON NEST: Heavy Turret Simulator", name);
+            long id = _session.Locations.GetLocationIdFromName(GameName, name);
             if (id == -1)
             {
                 Logger.Warning("Could not find location ID for: " + name);
