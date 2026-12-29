@@ -34,7 +34,7 @@ The latest version is tested for:
 |-------------|----------------------------------------------|
 | Game        | Version 1.1 (1945)                                |
 | MelonLoader | v0.7.3                                       |
-| BepInEx     | 6.0.0-be.794 (Unity.IL2CPP, win-x64) |
+| BepInEx     | 6.0.0-be.794+54792c7 (Unity.IL2CPP, win-x64) |
 | Proton      | 11.0                                         |
 
 ## Installation
