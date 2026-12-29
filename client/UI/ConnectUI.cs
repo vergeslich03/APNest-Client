@@ -176,7 +176,7 @@ public class ConnectUI
         SetText(row.transform.Find("Label"), label);
 
         // binds the checkbox to the game's own setting, by name because it lives in a Kamgam assembly we don't reference
-        UnityUtil.DestroyComponent(row.GetComponent("ToggleUGUIResolver"));
+        UnityUtil.DestroyComponentByName(row, "ToggleUGUIResolver");
 
         Toggle toggle = row.GetComponent<Toggle>();
         toggle.onValueChanged.AddListener(onChanged);
