@@ -13,7 +13,7 @@ public static class UnityUtil
         }
     }
 
-    public static void StripLocalizedText(Component component)
+    public static void DestroyComponent(Component component)
     {
         if (component != null)
         {

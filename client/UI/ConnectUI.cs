@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using APNestClient.AP;
 using APNestClient.ModLoader;
 using APNestClient.Util;
@@ -7,356 +6,272 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Logger = APNestClient.ModLoader.Logger;
+using Object = UnityEngine.Object;
 
 namespace APNestClient.UI;
 
 public class ConnectUI
 {
+    // parts of the cloned settings menu we don't need
+    private static readonly string[] UnusedParts =
+    {
+        "TabsCtn",
+        "ContentCtn/Content (Graphics)",
+        "ContentCtn/Content (Audio)",
+        "ContentCtn/Content (Controls)",
+        "ContentCtn/Content (Controls)Gamepad",
+        "ContentCtn/ButtonSecondaryUGUI (reset all)",
+        "ContentCtn/Content (Game)/Scroll View/Scrollbar Vertical",
+    };
+    
     private readonly ModConfig _modConfig;
-    private string _apPassword;
-    private APSession _apSession;
-
-    private GameObject _apClipboard;
+    private readonly APSession _apSession;
 
     private InputSystemSwitcher _inputSystemSwitcher;
+    private GameObject _clipboard;
 
-    private TextMeshProUGUI _connectButtonLabel;
     private TMP_InputField _hostField;
     private TMP_InputField _portField;
     private TMP_InputField _slotField;
     private TMP_InputField _passwordField;
     private TMP_InputField _statusField;
+    
+    private TextMeshProUGUI _statusLabel;
 
-    public ConnectUI(ModConfig modConfig)
+    private string _password;
+    
+    private PickUpZoomTarget ZoomTarget => _clipboard.GetComponentInChildren<PickUpZoomTarget>();
+    
+    public ConnectUI(ModConfig modConfig, APSession apSession)
     {
         _modConfig = modConfig;
-        _apPassword = "";
-        _apSession =  new APSession();
+        _apSession = apSession;
     }
 
     public void BuildClipboard()
     {
-        GameObject clipboardParent = GameObject.Find("MainMenu Interactable objects");
-        GameObject clipboardRef =  clipboardParent.transform.Find("Clipboard Menu").gameObject;
+        _inputSystemSwitcher = GetInputSystemSwitcher();
+        _clipboard = CloneSettingsClipboard();
 
-        GameObject clipboardClone = Object.Instantiate(clipboardRef, clipboardParent.transform);
-        clipboardClone.name = "AP Connection Menu";
-
-        clipboardClone.GetComponentInChildren<Interactable>(true).enabled = false;
-        foreach (BoxCollider box in clipboardClone.GetComponentsInChildren<BoxCollider>(true))
-        {
-            if (box.gameObject.name == "Settings Button")
-            {
-                box.enabled = false;
-            }
-        }
-
-        Transform layoutParent = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Game)/Scroll View/Viewport/Content/Layout");
-        GameObject rowTemplate = layoutParent.Find("TextfieldConsoleUGUI (DiscordKey)").gameObject;
-
-        List<GameObject> originalRows = new();
-        for (int i = 0; i < layoutParent.childCount; i++)
-        {
-            originalRows.Add(layoutParent.GetChild(i).gameObject);
-        }
+        Transform settings = _clipboard.transform.Find("Canvas/Settings menu/Settings");
+        SetText(settings.Find("Title Settings"), "Archipelago Settings");
+        settings.Find("ContentCtn/Content (Game)/Scroll View").GetComponent<ScrollRect>().vertical = false;
         
-        GameObject apHostInput = Object.Instantiate(rowTemplate, layoutParent);
-        GameObject apPortInput = Object.Instantiate(rowTemplate, layoutParent);
-        GameObject apSlotInput = Object.Instantiate(rowTemplate, layoutParent);
-        GameObject apPasswordInput = Object.Instantiate(rowTemplate, layoutParent);
-        GameObject apStatusRow = Object.Instantiate(rowTemplate, layoutParent);
+        BuildRows(settings.Find("ContentCtn/Content (Game)/Scroll View/Viewport/Content/Layout"));
 
-        foreach (GameObject row in originalRows)
+        Button connectButton = SetupButton(settings.Find("ContentCtn/SGButtonPrimaryUGUI (apply)"), OnConnectClicked);
+        _statusLabel = connectButton.GetComponentInChildren<TextMeshProUGUI>(true);
+        UnityUtil.DestroyComponent(_statusLabel.GetComponent<StaticLocalisedText>());
+
+        SetupButton(settings.Find("ContentCtn/ButtonSecondaryUGUI (close)"), Hide);
+
+        foreach (string part in UnusedParts)
         {
-            Object.Destroy(row);
-        }
-        
-        Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/TabsCtn").gameObject);
-        Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Graphics)").gameObject);
-        Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Audio)").gameObject);
-        Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Controls)").gameObject);
-        Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Controls)Gamepad").gameObject);
-        Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/ButtonSecondaryUGUI (reset all)").gameObject);
-        
-        GameObject titleObj = clipboardClone.transform.Find("Canvas/Settings menu/Settings/Title Settings").gameObject;
-        UnityUtil.StripLocalizedText(titleObj.GetComponent<StaticLocalisedText>());
-        titleObj.GetComponent<TextMeshProUGUI>().text = "Archipelago Settings";
-
-        Transform scrollView = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Game)/Scroll View");
-        scrollView.GetComponent<ScrollRect>().vertical = false;
-        Object.Destroy(scrollView.Find("Scrollbar Vertical").gameObject);
-
-        apHostInput.name = "AP Host";
-        apPortInput.name = "AP Port";
-        apSlotInput.name = "AP Slot";
-        apPasswordInput.name = "AP Password";
-        apStatusRow.name = "AP Status";
-
-        _hostField = SetupRow(apHostInput, "Host", "archipelago.gg", GetApHost(), TMP_InputField.ContentType.Standard, SetApHost);
-        _portField = SetupRow(apPortInput, "Port", "38281", GetApPort().ToString(), TMP_InputField.ContentType.IntegerNumber, value =>
-        {
-            if (int.TryParse(value, out int port))
-            {
-                SetApPort(port);
-            }
-        });
-        _slotField = SetupRow(apSlotInput, "Slot", "IronNest", GetApSlotName(), TMP_InputField.ContentType.Standard, SetApSlotName);
-        _passwordField = SetupRow(apPasswordInput, "Password", "(none)", GetApPassword(), TMP_InputField.ContentType.Password, SetApPassword);
-        _statusField = SetupStatusRow(apStatusRow);
-
-        // Repurpose the settings "Apply" button as our Connect/Disconnect toggle.
-        GameObject connectButtonObj = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/SGButtonPrimaryUGUI (apply)").gameObject;
-        Button connectButton = connectButtonObj.GetComponent<Button>();
-        UnityUtil.MutePersistentListeners(connectButton.onClick);
-
-        _connectButtonLabel = connectButtonObj.GetComponentInChildren<TextMeshProUGUI>(true);
-        UnityUtil.StripLocalizedText( _connectButtonLabel.GetComponent<StaticLocalisedText>());
-        connectButton.onClick.AddListener((UnityAction)OnConnectClicked);
-        
-        GameObject closeButtonObj = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/ButtonSecondaryUGUI (close)").gameObject;
-        Button closeButton = closeButtonObj.GetComponent<Button>();
-        UnityUtil.MutePersistentListeners(closeButton.onClick);
-        closeButton.onClick.AddListener((UnityAction)Hide);
-
-        _apClipboard = clipboardClone;
-
-        _inputSystemSwitcher = Object.FindObjectOfType<InputSystemSwitcher>();
-        if (_inputSystemSwitcher == null)
-        {
-            InputSystemSwitcher[] allSwitchers = Resources.FindObjectsOfTypeAll<InputSystemSwitcher>();
-            if (allSwitchers.Length > 0)
-            {
-                _inputSystemSwitcher = allSwitchers[0];
-            }
-        }
-        if (_inputSystemSwitcher == null)
-        {
-            Logger.Warning("[ConnectUI] InputSystemSwitcher not found — AP clipboard text input will not work.");
+            Object.Destroy(settings.Find(part).gameObject);
         }
 
-        RefreshAPConnectionUI();
+        RefreshStatus();
     }
 
+    private static InputSystemSwitcher GetInputSystemSwitcher()
+    {
+        InputSystemSwitcher switcher = Object.FindObjectOfType<InputSystemSwitcher>();
+        if (switcher != null)
+        {
+            return switcher;
+        }
+        
+        // also search for disabled ones and use those
+        InputSystemSwitcher[] allSwitchers = Resources.FindObjectsOfTypeAll<InputSystemSwitcher>();
+        if (allSwitchers.Length > 0)
+        {
+            return allSwitchers[0];
+        }
+        
+        Logger.Warning("No InputSystemSwitcher found, AP clipboard text input will likely not work correctly.");
+        #if BEPINEX
+        Logger.Warning("If you run into problems, please edit the settings manually here: <GameDir>/BepInEx/config/vergeslich03.apnestclient.cfg");
+        #else
+        Logger.Warning("If you run into problems, please edit the settings manually here: <GameDir>/UserData/MelonPreferences.cfg");
+        #endif
+
+        return null;
+    }
+
+    private static GameObject CloneSettingsClipboard()
+    {
+        Transform parent = GameObject.Find("MainMenu Interactable objects").transform;
+        GameObject clone = Object.Instantiate(parent.Find("Clipboard Menu").gameObject, parent);
+        clone.name = "AP Connection Menu";
+
+        clone.GetComponentInChildren<Interactable>(true).enabled = false;
+        foreach (BoxCollider collider in clone.GetComponentsInChildren<BoxCollider>(true))
+        {
+            if (collider.gameObject.name == "Settings Button")
+            {
+                collider.enabled = false;
+            }
+        }
+
+        return clone;
+    }
+
+    private static void SetText(Transform target, string text)
+    {
+        UnityUtil.DestroyComponent(target.GetComponent<StaticLocalisedText>());
+        target.GetComponent<TextMeshProUGUI>().text = text;
+    }
+
+    private void BuildRows(Transform layout)
+    {
+        GameObject template = layout.Find("TextfieldConsoleUGUI (DiscordKey)").gameObject;
+        int originalRows = layout.childCount;
+
+        _hostField = AddInputRow(template, "Host", "archipelago.gg", _modConfig.Host);
+        _portField = AddInputRow(template, "Port", "38281", _modConfig.Port.ToString(), TMP_InputField.ContentType.IntegerNumber);
+        _slotField = AddInputRow(template, "Slot", "IronNest", _modConfig.SlotName);
+        _passwordField = AddInputRow(template, "Password", "", _password, TMP_InputField.ContentType.Password);
+        _statusField = AddRow(template, "Status", "");
+        _statusField.readOnly = true;
+
+        for (int i = 0; i < originalRows; i++)
+        {
+            Object.Destroy(layout.GetChild(i).gameObject);
+        }
+    }
+
+    private TMP_InputField AddInputRow(
+        GameObject template,
+        string label,
+        string placeholder,
+        string value,
+        TMP_InputField.ContentType contentType = TMP_InputField.ContentType.Standard
+    )
+    {
+        TMP_InputField field = AddRow(template, label, placeholder);
+        field.contentType = contentType;
+        field.text = value;
+        field.interactable = true;
+        field.readOnly = false;
+        
+        CanvasGroup group = field.GetComponent<CanvasGroup>();
+        if (group != null)
+        {
+            group.interactable = true;
+            group.blocksRaycasts = true;
+        }
+        
+        field.onSelect.AddListener((UnityAction<string>)(_ => SetTextInput(true)));
+        field.onDeselect.AddListener((UnityAction<string>)(_ => SetTextInput(false)));
+        
+        return field;
+    }
+
+    private TMP_InputField AddRow(GameObject template, string label, string placeholder)
+    {
+        GameObject row = Object.Instantiate(template, template.transform.parent);
+        row.name = "AP " + label;
+        SetText(row.transform.Find("Label"),  label);
+
+        Transform field = row.transform.Find("InputField (TMP)");
+        field.Find("Text Area/Placeholder").GetComponent<TextMeshProUGUI>().text = placeholder;
+        
+        // destroy connection to game's settings menu
+        UnityUtil.DestroyComponent(row.GetComponent<UILeaderboardOptOutListener>());
+        UnityUtil.DestroyComponent(field.GetComponent<InputFieldHelper>());
+        
+        return field.GetComponent<TMP_InputField>();
+    }
+
+    private void SetTextInput(bool enabled)
+    {
+        if (_inputSystemSwitcher == null)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            _inputSystemSwitcher.EnableTextInput();
+            return;
+        }
+        
+        _inputSystemSwitcher.DisableTextInput();
+    }
+    
+    private static Button SetupButton(Transform buttonObj, System.Action onClick)
+    {
+        Button button = buttonObj.GetComponent<Button>();
+        UnityUtil.MutePersistentListeners(button.onClick);
+        button.onClick.AddListener(onClick);
+        return button;
+    }
+    
     private void OnConnectClicked()
     {
         if (_apSession.GetConnectionState() == APConnectionState.Connected)
         {
             _apSession.Disconnect();
-            RefreshAPConnectionUI();
-            return;
+        }
+        else
+        {
+            SaveFields();
+            _apSession.Connect(_modConfig.Host, _modConfig.Port, _modConfig.SlotName, _password);
         }
 
-        SetApHost(_hostField.text.Trim());
+        RefreshStatus();
+    }
+    
+    private void SaveFields()
+    {
+        _modConfig.Host = _hostField.text.Trim();
+        _modConfig.SlotName = _slotField.text.Trim();
+        _password = _passwordField.text;
         if (int.TryParse(_portField.text, out int port))
         {
-            SetApPort(port);
-        }
-        SetApSlotName(_slotField.text.Trim());
-        SetApPassword(_passwordField.text);
-        Persist();
-
-        _apSession.Connect(GetApHost(), GetApPort(), GetApSlotName(), GetApPassword());
-        RefreshAPConnectionUI();
-    }
-
-    private void RefreshAPConnectionUI()
-    {
-        string buttonText;
-        string statusText;
-
-        switch (_apSession.GetConnectionState())
-        {
-            case APConnectionState.Connected:
-                buttonText = "Disconnect";
-                statusText = "Connected";
-                break;
-            case APConnectionState.Connecting:
-                buttonText = "Connecting...";
-                statusText = "Connecting...";
-                break;
-            case APConnectionState.Failed:
-                buttonText = "Connect";
-                string reason = _apSession.GetLoginFailureReason();
-                statusText = "Failed: " + (string.IsNullOrEmpty(reason) ? "unknown error" : reason);
-                break;
-            default:
-                buttonText = "Connect";
-                statusText = "Not connected";
-                break;
+            _modConfig.Port = port;
         }
 
-        if (_connectButtonLabel != null)
-        {
-            _connectButtonLabel.text = buttonText;
-        }
-        if (_statusField != null)
-        {
-            _statusField.text = statusText;
-        }
-    }
-
-    private TMP_InputField SetupRow(GameObject row, string label, string placeholder, string initialValue, TMP_InputField.ContentType contentType, System.Action<string> onEndEdit)
-    {
-        UILeaderboardOptOutListener optOut = row.GetComponent<UILeaderboardOptOutListener>();
-        if (optOut != null)
-        {
-            Object.Destroy(optOut);
-        }
-
-        GameObject labelObj = row.transform.Find("Label").gameObject;
-        UnityUtil.StripLocalizedText(labelObj.GetComponent<StaticLocalisedText>());
-        labelObj.GetComponent<TextMeshProUGUI>().text = label;
-
-        Transform inputFieldTransform = row.transform.Find("InputField (TMP)");
-        TMP_InputField inputField = inputFieldTransform.GetComponent<TMP_InputField>();
-
-        InputFieldHelper inputFieldHelper = inputFieldTransform.GetComponent<InputFieldHelper>();
-        if (inputFieldHelper != null)
-        {
-            Object.Destroy(inputFieldHelper);
-        }
-
-        inputField.contentType = contentType;
-        inputField.text = initialValue;
-
-        inputField.interactable = true;
-        inputField.readOnly = false;
-        CanvasGroup canvasGroup = inputFieldTransform.GetComponent<CanvasGroup>();
-        if (canvasGroup != null)
-        {
-            canvasGroup.interactable = true;
-            canvasGroup.blocksRaycasts = true;
-        }
-
-        inputFieldTransform.Find("Text Area/Placeholder").GetComponent<TextMeshProUGUI>().text = placeholder;
-
-        inputField.onEndEdit.AddListener(onEndEdit);
-
-        System.Action<string> onSelect = _ =>
-        {
-            if (_inputSystemSwitcher != null)
-            {
-                _inputSystemSwitcher.EnableTextInput();
-            }
-        };
-        System.Action<string> onDeselect = _ =>
-        {
-            if (_inputSystemSwitcher != null)
-            {
-                _inputSystemSwitcher.DisableTextInput();
-            }
-        };
-        
-        inputField.onSelect.AddListener(onSelect);
-        inputField.onDeselect.AddListener(onDeselect);
-
-        return inputField;
-    }
-
-    private TMP_InputField SetupStatusRow(GameObject row)
-    {
-        UILeaderboardOptOutListener optOut = row.GetComponent<UILeaderboardOptOutListener>();
-        if (optOut != null)
-        {
-            Object.Destroy(optOut);
-        }
-
-        GameObject labelObj = row.transform.Find("Label").gameObject;
-        UnityUtil.StripLocalizedText(labelObj.GetComponent<StaticLocalisedText>());
-        labelObj.GetComponent<TextMeshProUGUI>().text = "Status";
-
-        Transform inputFieldTransform = row.transform.Find("InputField (TMP)");
-        TMP_InputField inputField = inputFieldTransform.GetComponent<TMP_InputField>();
-
-        InputFieldHelper inputFieldHelper = inputFieldTransform.GetComponent<InputFieldHelper>();
-        if (inputFieldHelper != null)
-        {
-            Object.Destroy(inputFieldHelper);
-        }
-
-        inputField.readOnly = true;
-        inputFieldTransform.Find("Text Area/Placeholder").GetComponent<TextMeshProUGUI>().text = "";
-
-        return inputField;
-    }
-
-    public void Persist()
-    {
         _modConfig.Save();
     }
-
-    public void ToggleVisibility()
+    
+    private void RefreshStatus()
     {
-        PickUpZoomTarget zoomTarget = _apClipboard.GetComponentInChildren<PickUpZoomTarget>();
-        if (zoomTarget.IsHeld)
-        {
-            Hide();
-            return;
-        }
-        zoomTarget.PickUp();
-    }
+        APConnectionState state = _apSession.GetConnectionState();
+        string reason = _apSession.GetLoginFailureReason();
 
+        _statusLabel.text = state == APConnectionState.Connected ? "Disconnect" : "Connect";
+        _statusField.text = state switch
+        {
+            APConnectionState.Connected => "Connected",
+            APConnectionState.Failed => "Failed: " + (string.IsNullOrEmpty(reason) ? "unknown error" : reason),
+            _ => "Not connected",
+        };
+    }
+    
     private void Hide()
     {
-        PickUpZoomTarget zoomTarget = _apClipboard.GetComponentInChildren<PickUpZoomTarget>();
-        if (!zoomTarget.IsHeld)
+        if (!ZoomTarget.IsHeld)
         {
             return;
         }
-        zoomTarget.Release();
 
+        ZoomTarget.Release();
         if (EventSystem.current != null)
         {
             EventSystem.current.SetSelectedGameObject(null);
         }
-        if (_inputSystemSwitcher != null)
+        SetTextInput(false);
+    }
+    
+    public void ToggleVisibility()
+    {
+        if (ZoomTarget.IsHeld)
         {
-            _inputSystemSwitcher.DisableTextInput();
+            Hide();
+            return;
         }
-    }
 
-    public string GetApHost()
-    {
-        return _modConfig.Host;
-    }
-
-    public int GetApPort()
-    {
-        return _modConfig.Port;
-    }
-    
-    public string GetApSlotName()
-    {
-        return _modConfig.SlotName;
-    }
-
-    public string GetApPassword()
-    {
-        return _apPassword;
-    }
-
-    public APSession GetApSession()
-    {
-        return _apSession;
-    }
-
-    public void SetApHost(string host)
-    {
-        _modConfig.Host = host;
-    }
-
-    public void SetApPort(int port)
-    {
-        _modConfig.Port = port;
-    }
-    
-    public void SetApSlotName(string slotName)
-    {
-        _modConfig.SlotName = slotName;
-    }
-
-    public void SetApPassword(string password)
-    {
-        _apPassword = password;
+        ZoomTarget.PickUp();
     }
 }

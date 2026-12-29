@@ -97,7 +97,7 @@ public class MainMenuAPHook
         {
             label.text = "AP";
 
-            UnityUtil.StripLocalizedText(label.GetComponent<StaticLocalisedText>());
+            UnityUtil.DestroyComponent(label.GetComponent<StaticLocalisedText>());
         }
 
         _apButtonRef = apConnectButton;

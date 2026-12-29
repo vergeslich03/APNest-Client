@@ -22,8 +22,9 @@ namespace APNestClient
         {
             Logger.Msg("APNest Client loaded.");
 
-            _connectUI = new(config);
-            _apSession = _connectUI.GetApSession();
+            _apSession = new APSession();
+            
+            _connectUI = new(config, _apSession);
             _itemReceiver = new();
             _mainMenuAPHook = new(_connectUI);
             _debugMode = config.DebugMode;
