@@ -34,7 +34,7 @@ The latest version is tested for:
 |-------------|----------------------------------------------|
 | Game        | Version 1.1 (1945)                                |
 | MelonLoader | v0.7.3                                       |
-| BepInEx     | 6.0.0-be.788+5b766a3 (Unity.IL2CPP, win-x64) |
+| BepInEx     | 6.0.0-be.794 (Unity.IL2CPP, win-x64) |
 | Proton      | 11.0                                         |
 
 ## Installation
@@ -73,7 +73,7 @@ You will need the BepInEx 6 bleeding-edge version for **Windows**, even on Linux
 needs to run through Proton.
 
 1. Download
-   [`BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788+5b766a3.zip`](https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip)
+   [`BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794+54792c7.zip`](https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip)
    and extract it into the game's install directory.
 2. Start the game. This will take a moment, because BepInEx needs to build some files and directories.
 3. Once you are in the main menu, quit the game.
