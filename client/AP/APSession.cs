@@ -256,6 +256,8 @@ public class APSession
         PendingRemoteDeathLink = false;
         _pendingDeathLinks.Clear();
         _messagePrinter =  null;
+        
+        Logger.Msg("Disconnected from Archipelago.");
     }
 
     public void SendLocationChecks(string[] locationNames)
