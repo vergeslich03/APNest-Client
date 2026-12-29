@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using APNestClient.Missions;
 using APNestClient.Printer;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.MessageLog.Messages;

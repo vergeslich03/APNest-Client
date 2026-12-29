@@ -1,5 +1,7 @@
+using APNestClient.AP;
 using APNestClient.Data;
 using APNestClient.ModLoader;
+using APNestClient.Progression;
 using APNestClient.Util;
 using Il2CppSystem.Collections.Generic;
 

@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.CounterBattery;
 
 // this is needed, because I spawn a new instance of the CBTimer, which means, if the game spawns one, there are two
 // instances of the Timer now. So if that happens I destroy my version and run everything through the game's.

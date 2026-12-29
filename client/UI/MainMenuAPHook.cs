@@ -4,7 +4,7 @@ using UnityEngine.Events;
 using Logger = APNestClient.ModLoader.Logger;
 using Object = UnityEngine.Object;
 
-namespace APNestClient;
+namespace APNestClient.UI;
 
 public class MainMenuAPHook
 {

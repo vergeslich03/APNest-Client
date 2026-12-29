@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using Logger = APNestClient.ModLoader.Logger;
 
-namespace APNestClient;
+namespace APNestClient.AP.DeathLinks;
 
 [HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionFailed), typeof(bool), typeof(MapEntity))]
 [SuppressMessage("ReSharper", "UnusedMember.Global")]

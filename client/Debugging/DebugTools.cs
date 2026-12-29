@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using APNestClient.AP;
 using HarmonyLib;
 using UnityEngine.InputSystem;
 using Logger = APNestClient.ModLoader.Logger;
 
-namespace APNestClient;
+namespace APNestClient.Debugging;
 
 // Debug hotkeys, only polled when DebugMode is enabled in the config.
 // Every binding lives in Bindings, so adding a debug action is one line there.

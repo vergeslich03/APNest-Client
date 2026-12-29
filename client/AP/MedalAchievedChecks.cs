@@ -5,7 +5,7 @@ using APNestClient.Data;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.AP;
 
 [HarmonyPatch(typeof(MissionManager), "FinishMission")]
 [SuppressMessage("ReSharper", "UnusedMember.Local")]

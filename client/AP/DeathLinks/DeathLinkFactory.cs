@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Converters;
 
-namespace APNestClient;
+namespace APNestClient.AP.DeathLinks;
 
 public class DeathLinkFactory
 {

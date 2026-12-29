@@ -5,7 +5,7 @@ using UnityEngine;
 using Logger = APNestClient.ModLoader.Logger;
 using Object = UnityEngine.Object;
 
-namespace APNestClient;
+namespace APNestClient.Missions;
 
 // Tracks whether a mission is actually running and initialized, so traps don't fire while
 // a mission is being torn down or while the next one is still loading

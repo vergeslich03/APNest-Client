@@ -5,7 +5,7 @@ using APNestClient.Data;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.AP;
 
 [HarmonyPatch(typeof(MissionManager), nameof(MissionManager.MarkMissionComplete), new []{ typeof(bool), typeof(MapEntity) })]
 [SuppressMessage("ReSharper", "UnusedMember.Local")]

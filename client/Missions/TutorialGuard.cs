@@ -1,4 +1,4 @@
-namespace APNestClient;
+namespace APNestClient.Missions;
 
 public class TutorialGuard
 {

@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.Progression;
 
 // make sure only the clients calls go through, so AP handles unlocks
 [HarmonyPatch(typeof(ProgressionManager), "UnlockPunchcards")]

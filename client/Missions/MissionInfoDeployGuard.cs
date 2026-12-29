@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.Missions;
 
 // Blocks the "start mission" button if it is for some reason accessible.
 // Unlocks when required Items have been acquired

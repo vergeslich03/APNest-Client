@@ -3,7 +3,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using APNestClient.AP.DeathLinks;
+using APNestClient.CounterBattery;
 using APNestClient.Data;
+using APNestClient.Missions;
 using APNestClient.ModLoader;
 using APNestClient.Printer;
 using APNestClient.Util;
@@ -11,7 +14,7 @@ using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Enums;
 
-namespace APNestClient;
+namespace APNestClient.AP;
 
 public enum APConnectionState
 {

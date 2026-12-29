@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using APNestClient.AP;
 using APNestClient.ModLoader;
 using UnityEngine;
 using UnityEngine.Events;
@@ -6,7 +7,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Logger = APNestClient.ModLoader.Logger;
 
-namespace APNestClient;
+namespace APNestClient.UI;
 
 public class ConnectUI
 {

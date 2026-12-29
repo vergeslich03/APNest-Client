@@ -3,7 +3,7 @@ using System.IO;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.Progression;
 
 [HarmonyPatch(typeof(ProgressionManager), "ProgressionSaveRoot", MethodType.Getter)]
 [SuppressMessage("ReSharper", "UnusedMember.Local")]

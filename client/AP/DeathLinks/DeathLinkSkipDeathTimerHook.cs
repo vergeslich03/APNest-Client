@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.AP.DeathLinks;
 
 // The CBT failure path fires a salvo every 30s, that's too long for my liking, so I remove the timer to kill with the first.
 [HarmonyPatch(typeof(Event_TimeInterval), "ShouldRun")]

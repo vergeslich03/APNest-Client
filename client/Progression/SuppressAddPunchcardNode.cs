@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.Progression;
 
 // Suppress the game's own Punchcard unlocks, to let Archipelago handle Punchcards.
 // Skipping OnEnter also skips the node's hand-off to its following node, which stalls the

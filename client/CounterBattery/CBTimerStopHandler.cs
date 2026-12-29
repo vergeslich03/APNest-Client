@@ -3,7 +3,7 @@ using HarmonyLib;
 using Il2CppSystem;
 using Il2CppSystem.Collections.Generic;
 
-namespace APNestClient;
+namespace APNestClient.CounterBattery;
 
 [HarmonyPatch(typeof(EntityLocation), "OnEntityStateChanged")]
 [SuppressMessage("ReSharper", "UnusedMember.Global")]

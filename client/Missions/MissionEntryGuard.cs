@@ -5,7 +5,7 @@ using APNestClient.Data;
 using APNestClient.ModLoader;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.Missions;
 
 // Hard-locks mission entry until the AP punchcard items the mission's apworld region
 // requires have actually been received.

@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 
-namespace APNestClient;
+namespace APNestClient.Missions;
 
 // Renders a gated mission's map card as locked, should the mission card for some reason be visible.
 [HarmonyPatch(typeof(MapCard), "Init")]

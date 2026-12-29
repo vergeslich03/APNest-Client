@@ -1,7 +1,7 @@
 using UnityEngine;
 using Logger = APNestClient.ModLoader.Logger;
 
-namespace APNestClient;
+namespace APNestClient.CounterBattery;
 
 public static class CbHelper
 {
