@@ -167,6 +167,8 @@ public class APSession
 
             FileUtil.Write(SeedFile, currentSeed);
             FileUtil.Delete(ItemIndexFile);
+            _lastItemIndexHandled = -1;
+            
             ProgressionManager.Instance.ResetAllUserProgress();
         }
     }
