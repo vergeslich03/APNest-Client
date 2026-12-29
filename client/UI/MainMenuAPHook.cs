@@ -69,6 +69,8 @@ public class MainMenuAPHook
         float tiltRight = 15f;
         apConnectButton.transform.localRotation *= Quaternion.Euler(tiltBackDegrees, tiltRight, 0f);
 
+        apConnectButton.transform.localScale = new Vector3(1.5f, 1.5f, 1.5f);
+
         LookAtTarget lookAtTarget = apConnectButton.GetComponent<LookAtTarget>();
         
         UnityUtil.MutePersistentListeners(lookAtTarget.onClickDown);
