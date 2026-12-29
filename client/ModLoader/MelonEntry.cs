@@ -2,7 +2,7 @@
 using APNestClient.ModLoader;
 using MelonLoader;
 
-[assembly:MelonInfo(typeof(APNestClient.MelonEntry), "APNest-Client", "1.0.0", "vergeslich03")]
+[assembly:MelonInfo(typeof(APNestClient.MelonEntry), "APNest-Client", "1.0.0-pre", "vergeslich03")]
 
 namespace APNestClient;
 
