@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using System.IO;
 using APNestClient.Data;
 using APNestClient.Exception;
+using APNestClient.Util;
 using Il2CppInterop.Runtime;
 using KeyNotFoundException = System.Collections.Generic.KeyNotFoundException;
 using Logger = APNestClient.ModLoader.Logger;
@@ -15,10 +15,8 @@ public class ItemReceiver
     // I imagine starting every mission with closing valves and starting the engine gets old fast
     private const int OncePerMissionTrapQueueLimit = 3;
     private static readonly System.Collections.Generic.HashSet<string> OncePerMissionTraps = new() { "TrapSabotage" };
-    
-    
-    private string _itemQueueFile;
-    private readonly object _itemQueueLock = new();
+
+    private const string ItemQueueFile = "ItemQueue.txt";
 
     private readonly System.Collections.Generic.IReadOnlyDictionary<string, ItemInfo> _items;
 
@@ -31,20 +29,13 @@ public class ItemReceiver
     
     public ItemReceiver()
     {
-        _itemQueueFile = Path.Combine(APSession.DataDirectory, "ItemQueue.txt");
-
         _items = DataHolders.ItemsByApName;
         
         APSession.ItemReceived += itemName => ProcessAPItem(itemName);
         APSession.SeedChanged += ClearQueue;
 
-        if (!File.Exists(_itemQueueFile))
-        {
-            File.Create(_itemQueueFile).Close();
-        }
-
         int dropped = 0;
-        foreach (string queuedItem in File.ReadAllLines(_itemQueueFile))
+        foreach (string queuedItem in FileUtil.Read(ItemQueueFile))
         {
             if (!TryEnqueue(queuedItem))
             {
@@ -55,7 +46,7 @@ public class ItemReceiver
         if (dropped > 0)
         {
             Logger.Warning("Dropped " + dropped + " surplus once-per-mission traps from the Item Queue");
-            File.WriteAllLines(_itemQueueFile, _itemQueue);
+            FileUtil.Write(ItemQueueFile, _itemQueue);
         }
     }
 
@@ -69,7 +60,6 @@ public class ItemReceiver
             if (OncePerMissionTraps.Contains(gameId))
             {
                 int alreadyQueued = 0;
-                // ReSharper disable once InconsistentlySynchronizedField
                 foreach (string queuedItem in _itemQueue)
                 {
                     if (queuedItem == apItemName)
@@ -84,7 +74,6 @@ public class ItemReceiver
                 }   
             }
         }
-        // ReSharper disable once InconsistentlySynchronizedField
         _itemQueue.Enqueue(apItemName);
         
         return true;
@@ -92,11 +81,8 @@ public class ItemReceiver
 
     private void ClearQueue()
     {
-        lock (_itemQueueLock)
-        {
-            _itemQueue.Clear();
-            File.WriteAllLines(_itemQueueFile, _itemQueue);
-        }
+        _itemQueue.Clear();
+        FileUtil.Write(ItemQueueFile, _itemQueue);
 
         Logger.Msg("Item Queue cleared for new seed.");
     }
@@ -105,15 +91,13 @@ public class ItemReceiver
     {
         // only process what was queued before this drain started. Items that cannot be handled yet
         // are re-enqueued by ProcessAPItem, and must wait for the next mission instead of being dequeued again in the same loop.
-        
-        // ReSharper disable once InconsistentlySynchronizedField
+
         int itemsToProcess = _itemQueue.Count;
         
         _draining = true;
         _droppedDuringDrain = 0;
         try
         {
-            // ReSharper disable once InconsistentlySynchronizedField
             for (int i = 0; i < itemsToProcess && _itemQueue.TryDequeue(out string itemName); i++)
             {
                 ProcessAPItem(itemName);
@@ -129,10 +113,7 @@ public class ItemReceiver
             Logger.Warning("Dropped " + _droppedDuringDrain + " surplus once-per-mission traps from the Item Queue");
         }
 
-        lock (_itemQueueLock)
-        {
-            File.WriteAllLines(_itemQueueFile, _itemQueue);
-        }
+        FileUtil.Write(ItemQueueFile, _itemQueue);
     }
 
     public void ProcessAPItem(string apItemName)
@@ -174,10 +155,7 @@ public class ItemReceiver
                 return;
             }
 
-            lock (_itemQueueLock)
-            {
-                File.WriteAllLines(_itemQueueFile, _itemQueue);
-            }
+            FileUtil.Write(ItemQueueFile, _itemQueue);
         }
         catch (UnknownItemTypeException e)
         {

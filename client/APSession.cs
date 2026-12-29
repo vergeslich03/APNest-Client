@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Concurrent;
-using System.IO;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using APNestClient.Data;
 using APNestClient.ModLoader;
 using APNestClient.Printer;
+using APNestClient.Util;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Enums;
@@ -26,12 +26,11 @@ public class APSession
 {
     public const string GameName = "IRON NEST: Heavy Turret Simulator";
     
-    public static readonly string DataDirectory = ModLoaderPaths.DataDirectory;
-    private readonly string _locationsQueueFile;
-    private readonly string _itemIndexFile;
-    private readonly string _seedFile;
+    private const string LocationsQueueFile = "LocationsQueue.txt";
+    private const string ItemIndexFile = "ItemIndex.txt";
+    private const string SeedFile = "Seed.txt";
 
-    private static readonly object LocationQueueLock = new();
+    // guards the index itself, so indices can't be written out of order
     private static readonly object ItemIndexLock = new();
     
     private readonly ConcurrentQueue<string> _pendingLocations = new();
@@ -63,22 +62,7 @@ public class APSession
 
     public APSession()
     {
-        _locationsQueueFile = Path.Combine(DataDirectory, "LocationsQueue.txt");
-        _itemIndexFile = Path.Combine(DataDirectory, "ItemIndex.txt");
-        _seedFile = Path.Combine(DataDirectory, "Seed.txt");
-
-        if (!Directory.Exists(DataDirectory))
-        {
-            Directory.CreateDirectory(DataDirectory);
-        }
-
-        if (!File.Exists(_locationsQueueFile))
-        {
-            File.Create(_locationsQueueFile).Close();
-        }
-
-        string[] persistedQueue = File.ReadAllLines(_locationsQueueFile);
-        foreach (string persistedQueueItem in persistedQueue)
+        foreach (string persistedQueueItem in FileUtil.Read(LocationsQueueFile))
         {
             _pendingLocations.Enqueue(persistedQueueItem);
         }
@@ -162,30 +146,27 @@ public class APSession
     private void HandleSeedChange()
     {
         string currentSeed = _session.RoomState.Seed;
-        if (!File.Exists(_seedFile))
+        string[] savedSeed = FileUtil.Read(SeedFile);
+
+        if (savedSeed.Length == 0)
         {
-            List<string> tmpList = new();
-            tmpList.Add(currentSeed);
-            File.WriteAllLines(_seedFile, tmpList);
+            FileUtil.Write(SeedFile, currentSeed);
+            return;
         }
-        if (File.ReadAllLines(_seedFile)[0] != currentSeed)
+
+        if (savedSeed[0] != currentSeed)
         {
             Logger.Warning("New Seed detected");
 
-            lock (LocationQueueLock)
-            {
-                _pendingLocations.Clear();
-                File.WriteAllLines(_locationsQueueFile, _pendingLocations);
-            }
+            _pendingLocations.Clear();
+            FileUtil.Write(LocationsQueueFile, _pendingLocations);
                 
             _pendingItemNames.Clear();
             SeedChanged?.Invoke();
             _sentGoal = false;
 
-            List<string> tmpList = new();
-            tmpList.Add(currentSeed);
-            File.WriteAllLines(_seedFile, tmpList);
-            File.Delete(_itemIndexFile);
+            FileUtil.Write(SeedFile, currentSeed);
+            FileUtil.Delete(ItemIndexFile);
             ProgressionManager.Instance.ResetAllUserProgress();
         }
     }
@@ -200,24 +181,18 @@ public class APSession
             
         SendLocationChecks(locationBatch.ToArray());
         
-        lock (LocationQueueLock)
-        {
-            File.WriteAllLines(_locationsQueueFile, _pendingLocations);
-        }
+        FileUtil.Write(LocationsQueueFile, _pendingLocations);
             
         Logger.Msg("Location Check Queue flushed.");
     }
 
     private void ItemCatchup()
     {
-        try
+        string[] savedIndex = FileUtil.Read(ItemIndexFile);
+        if (savedIndex.Length > 0)
         {
-            Int32.TryParse(File.ReadAllLines(_itemIndexFile)[0], out _lastItemIndexHandled);
+            Int32.TryParse(savedIndex[0], out _lastItemIndexHandled);
         }
-        catch (FileNotFoundException)
-        {
-        }
-            
 
         int itemCounter = 0;
         while (_session.Items.Any())
@@ -301,11 +276,8 @@ public class APSession
 
     private void EnqueueLocation(string locationName)
     {
-        lock (LocationQueueLock)
-        {
-            _pendingLocations.Enqueue(locationName);
-            File.WriteAllLines(_locationsQueueFile, _pendingLocations);
-        }
+        _pendingLocations.Enqueue(locationName);
+        FileUtil.Write(LocationsQueueFile, _pendingLocations);
     }
 
     private long[] APNamesToIDs(string[] names)
@@ -411,9 +383,7 @@ public class APSession
         lock (ItemIndexLock)
         {
             _lastItemIndexHandled++;
-            List<string> tmpList = new List<string>();
-            tmpList.Add(_lastItemIndexHandled.ToString());
-            File.WriteAllLines(_itemIndexFile, tmpList);
+            FileUtil.Write(ItemIndexFile, _lastItemIndexHandled.ToString());
         }
     }
 
