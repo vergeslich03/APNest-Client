@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APNestClient.AP;
 using APNestClient.ModLoader;
+using APNestClient.Util;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -78,11 +79,7 @@ public class ConnectUI
         Object.Destroy(clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/ButtonSecondaryUGUI (reset all)").gameObject);
         
         GameObject titleObj = clipboardClone.transform.Find("Canvas/Settings menu/Settings/Title Settings").gameObject;
-        StaticLocalisedText titleLocalised = titleObj.GetComponent<StaticLocalisedText>();
-        if (titleLocalised != null)
-        {
-            Object.Destroy(titleLocalised);
-        }
+        UnityUtil.StripLocalizedText(titleObj.GetComponent<StaticLocalisedText>());
         titleObj.GetComponent<TextMeshProUGUI>().text = "Archipelago Settings";
 
         Transform scrollView = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/Content (Game)/Scroll View");
@@ -110,25 +107,15 @@ public class ConnectUI
         // Repurpose the settings "Apply" button as our Connect/Disconnect toggle.
         GameObject connectButtonObj = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/SGButtonPrimaryUGUI (apply)").gameObject;
         Button connectButton = connectButtonObj.GetComponent<Button>();
-        for (int i = 0; i < connectButton.onClick.GetPersistentEventCount(); i++)
-        {
-            connectButton.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
-        }
+        UnityUtil.MutePersistentListeners(connectButton.onClick);
 
         _connectButtonLabel = connectButtonObj.GetComponentInChildren<TextMeshProUGUI>(true);
-        StaticLocalisedText connectLabelLocalized = _connectButtonLabel.GetComponent<StaticLocalisedText>();
-        if (connectLabelLocalized != null)
-        {
-            Object.Destroy(connectLabelLocalized);
-        }
+        UnityUtil.StripLocalizedText( _connectButtonLabel.GetComponent<StaticLocalisedText>());
         connectButton.onClick.AddListener((UnityAction)OnConnectClicked);
         
         GameObject closeButtonObj = clipboardClone.transform.Find("Canvas/Settings menu/Settings/ContentCtn/ButtonSecondaryUGUI (close)").gameObject;
         Button closeButton = closeButtonObj.GetComponent<Button>();
-        for (int i = 0; i < closeButton.onClick.GetPersistentEventCount(); i++)
-        {
-            closeButton.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
-        }
+        UnityUtil.MutePersistentListeners(closeButton.onClick);
         closeButton.onClick.AddListener((UnityAction)Hide);
 
         _apClipboard = clipboardClone;
@@ -217,11 +204,7 @@ public class ConnectUI
         }
 
         GameObject labelObj = row.transform.Find("Label").gameObject;
-        StaticLocalisedText labelLocalised = labelObj.GetComponent<StaticLocalisedText>();
-        if (labelLocalised != null)
-        {
-            Object.Destroy(labelLocalised);
-        }
+        UnityUtil.StripLocalizedText(labelObj.GetComponent<StaticLocalisedText>());
         labelObj.GetComponent<TextMeshProUGUI>().text = label;
 
         Transform inputFieldTransform = row.transform.Find("InputField (TMP)");
@@ -279,11 +262,7 @@ public class ConnectUI
         }
 
         GameObject labelObj = row.transform.Find("Label").gameObject;
-        StaticLocalisedText labelLocalised = labelObj.GetComponent<StaticLocalisedText>();
-        if (labelLocalised != null)
-        {
-            Object.Destroy(labelLocalised);
-        }
+        UnityUtil.StripLocalizedText(labelObj.GetComponent<StaticLocalisedText>());
         labelObj.GetComponent<TextMeshProUGUI>().text = "Status";
 
         Transform inputFieldTransform = row.transform.Find("InputField (TMP)");

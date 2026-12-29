@@ -1,4 +1,5 @@
 using System;
+using APNestClient.Util;
 using UnityEngine;
 using UnityEngine.Events;
 using Logger = APNestClient.ModLoader.Logger;
@@ -70,14 +71,8 @@ public class MainMenuAPHook
 
         LookAtTarget lookAtTarget = apConnectButton.GetComponent<LookAtTarget>();
         
-        for (int i = 0; i < lookAtTarget.onClickDown.GetPersistentEventCount(); i++)
-        {
-            lookAtTarget.onClickDown.SetPersistentListenerState(i, UnityEventCallState.Off);
-        }
-        for (int i = 0; i < lookAtTarget.onClickUp.GetPersistentEventCount(); i++)
-        {
-            lookAtTarget.onClickUp.SetPersistentListenerState(i, UnityEventCallState.Off);
-        }
+        UnityUtil.MutePersistentListeners(lookAtTarget.onClickDown);
+        UnityUtil.MutePersistentListeners(lookAtTarget.onClickUp);
         
         Action clickHandler = () =>
         {
@@ -102,11 +97,7 @@ public class MainMenuAPHook
         {
             label.text = "AP";
 
-            StaticLocalisedText localisedText = label.GetComponent<StaticLocalisedText>();
-            if (localisedText != null)
-            {
-                Object.Destroy(localisedText);
-            }
+            UnityUtil.StripLocalizedText(label.GetComponent<StaticLocalisedText>());
         }
 
         _apButtonRef = apConnectButton;
