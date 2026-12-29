@@ -35,6 +35,7 @@ public class ConnectUI
     private TMP_InputField _slotField;
     private TMP_InputField _passwordField;
     private TMP_InputField _statusField;
+    private Toggle _deathLinkToggle;
     
     private TextMeshProUGUI _statusLabel;
 
@@ -131,6 +132,7 @@ public class ConnectUI
         _portField = AddInputRow(template, "Port", "38281", _modConfig.Port.ToString(), TMP_InputField.ContentType.IntegerNumber);
         _slotField = AddInputRow(template, "Slot", "IronNest", _modConfig.SlotName);
         _passwordField = AddInputRow(template, "Password", "", _password, TMP_InputField.ContentType.Password);
+        _deathLinkToggle = AddToggleRow(layout.Find("ToggleConsoleUGUI (Outline)").gameObject, "DeathLink", _apSession.SetDeathLink);
         _statusField = AddRow(template, "Status", "");
         _statusField.readOnly = true;
 
@@ -165,6 +167,20 @@ public class ConnectUI
         field.onDeselect.AddListener((UnityAction<string>)(_ => SetTextInput(false)));
         
         return field;
+    }
+    
+    private static Toggle AddToggleRow(GameObject template, string label, System.Action<bool> onChanged)
+    {
+        GameObject row = Object.Instantiate(template, template.transform.parent);
+        row.name = "AP " + label;
+        SetText(row.transform.Find("Label"), label);
+
+        // binds the checkbox to the game's own setting, by name because it lives in a Kamgam assembly we don't reference
+        UnityUtil.DestroyComponent(row.GetComponent("ToggleUGUIResolver"));
+
+        Toggle toggle = row.GetComponent<Toggle>();
+        toggle.onValueChanged.AddListener(onChanged);
+        return toggle;
     }
 
     private TMP_InputField AddRow(GameObject template, string label, string placeholder)
@@ -247,6 +263,9 @@ public class ConnectUI
             APConnectionState.Failed => "Failed: " + (string.IsNullOrEmpty(reason) ? "unknown error" : reason),
             _ => "Not connected",
         };
+
+        _deathLinkToggle.interactable = state == APConnectionState.Connected;
+        _deathLinkToggle.SetIsOnWithoutNotify(state == APConnectionState.Connected && _apSession.DeathLinkEnabled);
     }
     
     private void Hide()

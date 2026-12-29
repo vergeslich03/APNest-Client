@@ -49,6 +49,7 @@ public class APSession
     private DeathLinkFactory _deathLinkFactory;
     private DeathLinkService _deathLinkService;
     private bool _deathLinkEnabled;
+    public bool DeathLinkEnabled => _deathLinkEnabled;
     public static bool PendingRemoteDeathLink;
     
     private APMessagePrinter _messagePrinter;
@@ -105,7 +106,7 @@ public class APSession
 
             _session.Items.ItemReceived += _ => ReceiveItem();
 
-            EnableDeathLink(slotName);
+            SetupDeathLink(slotName);
         }
         catch (System.Exception e)
         {
@@ -216,18 +217,36 @@ public class APSession
         Logger.Msg("All items caught up.");
     }
 
-    private void EnableDeathLink(string slotName)
+    // always sets up the service, so DeathLink can still be turned on later if the slot has it disabled
+    private void SetupDeathLink(string slotName)
     {
+        _deathLinkFactory = new(slotName);
+        _deathLinkService = _session.CreateDeathLinkService();
+        _deathLinkService.OnDeathLinkReceived += deathLink => _pendingDeathLinks.Enqueue(deathLink);
+
         if (_deathLinkEnabled)
         {
-            _deathLinkFactory = new(slotName);
-            _deathLinkService = _session.CreateDeathLinkService();
-            _deathLinkService.EnableDeathLink();
-
-            _deathLinkService.OnDeathLinkReceived += deathLink => _pendingDeathLinks.Enqueue(deathLink);
-                
-            Logger.Msg("Death-Link enabled, watch for friendly fire.");
+            SetDeathLink(true);
         }
+    }
+    
+    public void SetDeathLink(bool enabled)
+    {
+        if (_connectionState != APConnectionState.Connected)
+        {
+            return;
+        }
+
+        _deathLinkEnabled = enabled;
+
+        if (enabled)
+        {
+            _deathLinkService.EnableDeathLink();
+            Logger.Msg("Death-Link enabled, watch for friendly fire.");
+            return;
+        }
+        _deathLinkService.DisableDeathLink();
+        Logger.Msg("Death-Link disabled.");
     }
     
     public void Disconnect()
