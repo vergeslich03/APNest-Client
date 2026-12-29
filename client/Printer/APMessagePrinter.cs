@@ -36,16 +36,16 @@ public class APMessagePrinter
         // the tertiary is created a frame after the mission is ready, keep messages queued until then
         if (TertiaryTeleprinter.Printer == null) { return; }
 
-        string[] messages = [];
 
         int count = _messageQueue.Count;
+        string[] messages = new string[count];
 
         if (count == 0) { return; }
 
         for (int c = 0; c < count; c++)
         {
             _messageQueue.TryDequeue(out string msg);
-            messages.AddItem(msg);
+            messages[c] = msg;
         }
 
         TeleprinterHelper.Print(TeleprinterType.Archipelago, Teleprinter.TeleprinterAlarmState.None, messages);
