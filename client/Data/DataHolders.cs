@@ -58,7 +58,7 @@ public static class DataHolders
             new("Measured Fire Star", "MF"), new("Unbroken Volley Medal", "UV"), new("No Quarter Cross", "NQ"),
             new("Austere Service Medal", "AS")
         ]),
-        new("FireOnCall", "Mission 10: Fire on Call", [],
+        new("FireOnCall", "Mission 10: Fire on Call", ["HEShell"],
         [
             new("Measured Fire Star", "MF"), new("No Quarter Cross", "NQ"), new("Ordnance Efficiency Cross", "OE"),
             new("Unaided Fire Distinction", "UF")
@@ -72,7 +72,7 @@ public static class DataHolders
             new("Austere Service Medal", "AS"), new("Unbroken Volley Medal", "UV"), new("No Quarter Cross", "NQ"),
             new("Unaided Fire Distinction", "UF")
         ]),
-        new("PhantomBattery", "Mission 13: Phantom Battery", ["MoveZone", "ScoutPlane"],
+        new("PhantomBattery", "Mission 13: Phantom Battery", ["MoveZone", "ScoutPlane", "LocationReport"],
         [
             new("Unaided Fire Distinction", "UF"), new("No Quarter Cross", "NQ"), new("Marksman's Cross", "MC"),
             new("Counter-Battery Commendation", "CB")
