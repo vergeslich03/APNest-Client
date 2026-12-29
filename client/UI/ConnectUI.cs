@@ -179,7 +179,8 @@ public class ConnectUI
         UnityUtil.DestroyComponentByName(row, "ToggleUGUIResolver");
 
         Toggle toggle = row.GetComponent<Toggle>();
-        toggle.onValueChanged.AddListener(onChanged);
+        // the bool passed to the callback always arrives as true, so read the actual state instead
+        toggle.onValueChanged.AddListener((UnityAction<bool>)(_ => onChanged(toggle.isOn)));
         return toggle;
     }
 
