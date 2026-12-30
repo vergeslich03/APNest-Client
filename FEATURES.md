@@ -40,7 +40,7 @@ A list of the features this mod provides.
 > - **Shells:** SMK, HE, AP, TEAR and ATMC
 > - **Utility cards:** Emergency Move, Scout Plane, Location Report and Powder Charges
 >
-> Everything else is randomized and not guaranteed to be in the multiworld. If you enable filler or traps
+> Everything else is randomized from [Utility Items](#utility) and not guaranteed to be in the multiworld. If you enable traps
 > with this goal, only one will be added, and it replaces another item in the pool.
 
 > [!IMPORTANT]
@@ -97,13 +97,14 @@ beaten the previous one and received all the punchcards it requires. In Archipel
 Missions not listed here do not require any punchcards.
 
 | Mission                            | Required punchcards                          |
-|------------------------------------|----------------------------------------------|
+|-----------------------------------------|-------------------------------------------------------|
 | **Mission 03: Liberation**         | AP, Powder Charges                           |
 | **Mission 06: Siege of Cartagena** | SMK                                          |
 | **Mission 09: Dead Reckoning**     | TEAR                                         |
 | **Mission 10: Fire on Call**       | HE                                           |
-| **Mission 13: Phantom Battery**    | Emergency Move, Scout Plane, Location Report |
+| **Mission 13: Phantom Battery**    | Emergency Move, Scout Plane, Location Report, Spotter |
 | **Mission 15: White Shells**       | ATMC                                         |
+
 ## Death-Link
 
 How exactly does Death-Link work in this mod?

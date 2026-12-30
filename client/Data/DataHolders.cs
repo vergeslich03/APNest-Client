@@ -72,7 +72,7 @@ public static class DataHolders
             new("Austere Service Medal", "AS"), new("Unbroken Volley Medal", "UV"), new("No Quarter Cross", "NQ"),
             new("Unaided Fire Distinction", "UF")
         ]),
-        new("PhantomBattery", "Mission 13: Phantom Battery", ["MoveZone", "ScoutPlane", "LocationReport"],
+        new("PhantomBattery", "Mission 13: Phantom Battery", ["MoveZone", "ScoutPlane", "LocationReport", "Spotter"],
         [
             new("Unaided Fire Distinction", "UF"), new("No Quarter Cross", "NQ"), new("Marksman's Cross", "MC"),
             new("Counter-Battery Commendation", "CB")
