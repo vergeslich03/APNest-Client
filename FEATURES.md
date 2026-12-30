@@ -10,6 +10,7 @@ A list of the features this mod provides.
   - [Utility](#utility)
   - [Filler](#filler)
   - [Traps](#traps)
+- [Mission Prerequisites](#mission-prerequisites)
 - [Death-Link](#death-link)
   - [Receiving](#receiving)
   - [Sending](#sending)
@@ -37,7 +38,7 @@ A list of the features this mod provides.
 > Due to the ~15 check deficit in the Mission 15 goal without medal checks enabled, only the bare minimum of items is guaranteed:
 >
 > - **Shells:** SMK, HE, AP, TEAR and ATMC
-> - **Utility cards:** Emergency Move, Scout Plane and Powder Charges
+> - **Utility cards:** Emergency Move, Scout Plane, Location Report and Powder Charges
 >
 > Everything else is randomized and not guaranteed to be in the multiworld. If you enable filler or traps
 > with this goal, only one will be added, and it replaces another item in the pool.
@@ -63,13 +64,11 @@ Gold fires 3 checks (Bronze, Silver and Gold), so a mission with 4 medals has 13
 ### Progression
 
 - **Shell Punchcards:** AP, HE, SMK, TEAR and ATMC
-- **Utility Punchcards:** Powder Charges, Scout Plane and Emergency Move
+- **Utility Punchcards:** Powder Charges, Scout Plane, Location Report, Spotter and Emergency Move
 
 ### Utility
 
 - **Shell Punchcards:** all shells not listed under [Progression](#progression)
-- **Spotter:** Punchcard and spawn
-- **Location Report:** Punchcard and spawn
 
 ### Filler
 
@@ -77,6 +76,8 @@ Gold fires 3 checks (Bronze, Silver and Gold), so a mission with 4 medals has 13
 |------------------------------|-------------------------------------|
 | **Powder Charge spawn**      | Adds 5–25 charges to your inventory |
 | **Requisition Points spawn** | Adds 10–150 points to your wallet   |
+| **Spotter spawn** | Gives you a Spotter report   |
+| **Location Report spawn** | Gives you a Location report   |
 
 ### Traps
 
@@ -87,6 +88,22 @@ Gold fires 3 checks (Bronze, Silver and Gold), so a mission with 4 medals has 13
 | **Counter-Battery** | Spawns an artillery enemy and starts a Counter-Battery timer |
 | **Sabotage**        | Stops the engine and opens 2–5 valves                        |
 
+## Mission Prerequisites
+
+This mod does not use "Progressive Mission" or individual "Mission X" items. Instead, a mission unlocks once you have
+beaten the previous one and received all the punchcards it requires. In Archipelago, these items are named
+`Punchcard - {Item}`.
+
+Missions not listed here do not require any punchcards.
+
+| Mission                            | Required punchcards                          |
+|------------------------------------|----------------------------------------------|
+| **Mission 03: Liberation**         | AP, Powder Charges                           |
+| **Mission 06: Siege of Cartagena** | SMK                                          |
+| **Mission 09: Dead Reckoning**     | TEAR                                         |
+| **Mission 10: Fire on Call**       | HE                                           |
+| **Mission 13: Phantom Battery**    | Emergency Move, Scout Plane, Location Report |
+| **Mission 15: White Shells**       | ATMC                                         |
 ## Death-Link
 
 How exactly does Death-Link work in this mod?
