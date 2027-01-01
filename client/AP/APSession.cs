@@ -27,7 +27,7 @@ public enum APConnectionState
 [SuppressMessage("ReSharper", "InconsistentlySynchronizedField")]
 public class APSession
 {
-    public const string GameName = "IRON NEST: Heavy Turret Simulator";
+    public const string GameName = "IRON NEST";
     
     private const string LocationsQueueFile = "LocationsQueue.txt";
     private const string ItemIndexFile = "ItemIndex.txt";
