@@ -1,4 +1,10 @@
+using APNestClient.AP;
+using APNestClient.AP.DeathLinks;
+using APNestClient.Debugging;
+using APNestClient.Missions;
 using APNestClient.ModLoader;
+using APNestClient.Printer;
+using APNestClient.UI;
 
 namespace APNestClient
 {
@@ -16,10 +22,11 @@ namespace APNestClient
         {
             Logger.Msg("APNest Client loaded.");
 
-            _connectUI = new ConnectUI(config);
-            _apSession = _connectUI.GetApSession();
-            _itemReceiver = new ItemReceiver();
-            _mainMenuAPHook = new MainMenuAPHook(_connectUI);
+            _apSession = new APSession();
+            
+            _connectUI = new(config, _apSession);
+            _itemReceiver = new();
+            _mainMenuAPHook = new(_connectUI);
             _debugMode = config.DebugMode;
             if (_debugMode)
             {
@@ -42,9 +49,11 @@ namespace APNestClient
 
             _apSession.ProcessPendingItems();
             _apSession.ProcessPendingDeathLinks();
+            _apSession.ProcessPendingAPMessages();
             MissionReadyGuard.RegisterMissionChangedEventHook();
             _itemReceiver.ProcessPendingMissionLoad();
             _mainMenuAPHook.RegisterMainMenuHooks();
+            TertiaryTeleprinter.Tick();
 
             if (_debugMode)
             {

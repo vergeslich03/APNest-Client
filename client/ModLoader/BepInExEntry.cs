@@ -8,7 +8,7 @@ using Logger = APNestClient.ModLoader.Logger;
 
 namespace APNestClient;
 
-[BepInPlugin(Guid, "APNest-Client", "0.5.1")]
+[BepInPlugin(Guid, "APNest-Client", "1.0.0-pre-1")]
 public class BepInExEntry : BasePlugin
 {
     private const string Guid = "vergeslich03.apnestclient";

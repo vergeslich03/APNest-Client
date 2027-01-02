@@ -1,0 +1,113 @@
+using System;
+using APNestClient.Util;
+using UnityEngine;
+using UnityEngine.Events;
+using Logger = APNestClient.ModLoader.Logger;
+using Object = UnityEngine.Object;
+
+namespace APNestClient.UI;
+
+public class MainMenuAPHook
+{
+    private ConnectUI _connectUI;
+
+    private GameObject _apButtonRef;
+
+    private bool _mainMenuHooksRegistered;
+
+    public MainMenuAPHook(ConnectUI connectUI)
+    {
+        _connectUI = connectUI;
+    }
+
+    public void RegisterMainMenuHooks()
+    {
+        if (_mainMenuHooksRegistered || MissionManager.Instance == null)
+        {
+            return;
+        }
+
+        Action<string> loadHandler = _ =>
+        {
+            HandleMainMenuLoaded();
+        };
+        Action<string> unloadHandler = _ =>
+        {
+            HandleMainMenuUnloaded();
+        };
+
+        MissionManager.Instance.MainMenuLoaded += loadHandler;
+        MissionManager.Instance.MainMenuUnloaded += unloadHandler;
+        _mainMenuHooksRegistered = true;
+        Logger.Msg("[MainMenuAPHook] Subscribed to MainMenuLoaded/Unloaded.");
+    }
+
+    private void HandleMainMenuLoaded()
+    {
+        if (_apButtonRef != null)
+        {
+            return;
+        }
+
+        GameObject interactableParent = GameObject.Find("MainMenu Interactable objects");
+        GameObject buttonRef = GameObject.Find("Credits Button");
+
+        if (interactableParent == null || buttonRef == null)
+        {
+            return;
+        }
+
+        GameObject apConnectButton = Object.Instantiate(buttonRef, interactableParent.transform);
+        apConnectButton.name = "AP Connect Button";
+        
+        float offsetForward = 0.5f;
+        float offsetDown = -0.4f;
+        float offsetZ = 1.6f;
+        apConnectButton.transform.localPosition += new Vector3(offsetForward, offsetDown, offsetZ);
+
+        float tiltBackDegrees = 80f;
+        float tiltRight = 15f;
+        apConnectButton.transform.localRotation *= Quaternion.Euler(tiltBackDegrees, tiltRight, 0f);
+
+        apConnectButton.transform.localScale = new Vector3(1.5f, 1.5f, 1.5f);
+
+        LookAtTarget lookAtTarget = apConnectButton.GetComponent<LookAtTarget>();
+        
+        UnityUtil.MutePersistentListeners(lookAtTarget.onClickDown);
+        UnityUtil.MutePersistentListeners(lookAtTarget.onClickUp);
+        
+        Action clickHandler = () =>
+        {
+            _connectUI.ToggleVisibility();
+        };
+        lookAtTarget.RegisterOnClickUp(clickHandler);
+
+        Animator animator = apConnectButton.GetComponent<Animator>();
+        if (animator != null)
+        {
+            animator.enabled = false;
+        }
+
+        AnimatorBoolToggler[] togglers = apConnectButton.GetComponents<AnimatorBoolToggler>();
+        foreach (AnimatorBoolToggler toggler in togglers)
+        {
+            toggler.enabled = false;
+        }
+
+        TextMeshPro[] labels = apConnectButton.GetComponentsInChildren<TextMeshPro>(true);
+        foreach (TextMeshPro label in labels)
+        {
+            label.text = "AP";
+
+            UnityUtil.DestroyComponent(label.GetComponent<StaticLocalisedText>());
+        }
+
+        _apButtonRef = apConnectButton;
+        _connectUI.BuildClipboard();
+    }
+
+    private void HandleMainMenuUnloaded()
+    {
+        _apButtonRef = null;
+    }
+}

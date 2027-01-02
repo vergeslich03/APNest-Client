@@ -1,0 +1,504 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using APNestClient.AP.DeathLinks;
+using APNestClient.CounterBattery;
+using APNestClient.Data;
+using APNestClient.Missions;
+using APNestClient.ModLoader;
+using APNestClient.Printer;
+using APNestClient.Util;
+using Archipelago.MultiClient.Net;
+using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
+using Archipelago.MultiClient.Net.Enums;
+
+namespace APNestClient.AP;
+
+public enum APConnectionState
+{
+    Disconnected,
+    Connecting,
+    Connected,
+    Failed,
+}
+
+[SuppressMessage("ReSharper", "InconsistentlySynchronizedField")]
+public class APSession
+{
+    public const string GameName = "IRON NEST";
+    
+    private const string LocationsQueueFile = "LocationsQueue.txt";
+    private const string ItemIndexFile = "ItemIndex.txt";
+    private const string SeedFile = "Seed.txt";
+
+    // guards the index itself, so indices can't be written out of order
+    private static readonly object ItemIndexLock = new();
+    
+    private readonly ConcurrentQueue<string> _pendingLocations = new();
+    private readonly ConcurrentQueue<string> _pendingItemNames = new();
+    private readonly ConcurrentQueue<DeathLink> _pendingDeathLinks = new();
+
+    private APConnectionState _connectionState = APConnectionState.Disconnected;
+    private string _loginFailureReason;
+
+    private ArchipelagoSession _session;
+    private Dictionary<string, object> _slotData;
+    
+    private DeathLinkFactory _deathLinkFactory;
+    private DeathLinkService _deathLinkService;
+    private bool _deathLinkEnabled;
+    public bool DeathLinkEnabled => _deathLinkEnabled;
+    public static bool PendingRemoteDeathLink;
+    
+    private APMessagePrinter _messagePrinter;
+
+    private int _lastItemIndexHandled = -1;
+    private string _goal;
+    private string _medalTier;
+    private List<string> _neededChecksForGoal = new();
+    private bool _sentGoal;
+    
+    public static event Action<string> ItemReceived;
+    // raised when connecting to a different seed than last time
+    public static event Action SeedChanged;
+
+    public APSession()
+    {
+        foreach (string persistedQueueItem in FileUtil.Read(LocationsQueueFile))
+        {
+            _pendingLocations.Enqueue(persistedQueueItem);
+        }
+    }
+
+    public void Connect(string host, int port, string slotName, string password)
+    {
+        if (_connectionState == APConnectionState.Connected)
+        {
+            return;
+        }
+        
+        _connectionState = APConnectionState.Connecting;
+        try
+        {
+            LoginSuccessful login = TryLogin(host, port, slotName, password);
+
+            if (login == null)
+            {
+                return;
+            }
+            
+            _slotData = login.SlotData;
+            ReadSlotData();
+            
+            _connectionState = APConnectionState.Connected;
+            Logger.Msg("Successfully Connected to Archipelago, have fun!");
+
+            BuildGoalChecklist();
+
+            _messagePrinter = new APMessagePrinter();
+            _session.MessageLog.OnMessageReceived += message => _messagePrinter.Enqueue(message);
+            
+            HandleSeedChange();
+            FlushPendingLocations();
+            ItemCatchup();
+
+            _session.Items.ItemReceived += _ => ReceiveItem();
+
+            SetupDeathLink(slotName);
+        }
+        catch (System.Exception e)
+        {
+            _connectionState = APConnectionState.Failed;
+            _loginFailureReason = e.Message;
+            Logger.Warning("Failed to open Archipelago Connection: " + e.Message);
+        }
+    }
+
+    private LoginSuccessful TryLogin(string host, int port, string slotName, string password)
+    {
+        _session = ArchipelagoSessionFactory.CreateSession(host, port);
+        LoginResult connResult = _session.TryConnectAndLogin(
+            GameName,
+            slotName,
+            ItemsHandlingFlags.IncludeOwnItems,
+            new Version(0, 6, 7),
+            ["AP", "APNest"],
+            null,
+            password
+        );
+
+        if (connResult is LoginFailure errorResult)
+        {
+            _connectionState = APConnectionState.Failed;
+            _loginFailureReason = errorResult.Errors[0];
+            Logger.Warning("Failed to connect to Archipelago: " + _loginFailureReason);
+            return null;
+        }
+
+        return (LoginSuccessful)connResult;
+    }
+
+    private void ReadSlotData()
+    {
+        _goal = _slotData.TryGetValue("goal",  out var goal) ? goal.ToString() : "mission_15";
+        _medalTier = _slotData.TryGetValue("medal_tier", out var medalTier) ? medalTier.ToString() : "bronze";
+        _deathLinkEnabled = _slotData.TryGetValue("death_link", out var enabled) && Convert.ToBoolean(enabled);
+    }
+
+    private void HandleSeedChange()
+    {
+        string currentSeed = _session.RoomState.Seed;
+        string[] savedSeed = FileUtil.Read(SeedFile);
+
+        if (savedSeed.Length == 0)
+        {
+            FileUtil.Write(SeedFile, currentSeed);
+            return;
+        }
+
+        if (savedSeed[0] != currentSeed)
+        {
+            Logger.Warning("New Seed detected");
+
+            _pendingLocations.Clear();
+            FileUtil.Write(LocationsQueueFile, _pendingLocations);
+                
+            _pendingItemNames.Clear();
+            SeedChanged?.Invoke();
+            _sentGoal = false;
+
+            FileUtil.Write(SeedFile, currentSeed);
+            FileUtil.Delete(ItemIndexFile);
+            _lastItemIndexHandled = -1;
+            
+            ProgressionManager.Instance.ResetAllUserProgress();
+        }
+    }
+
+    private void FlushPendingLocations()
+    {
+        List<string> locationBatch = new();
+        while (_pendingLocations.TryDequeue(out string location))
+        {
+            locationBatch.Add(location);
+        }
+            
+        SendLocationChecks(locationBatch.ToArray());
+        
+        FileUtil.Write(LocationsQueueFile, _pendingLocations);
+            
+        Logger.Msg("Location Check Queue flushed.");
+    }
+
+    private void ItemCatchup()
+    {
+        string[] savedIndex = FileUtil.Read(ItemIndexFile);
+        if (savedIndex.Length > 0)
+        {
+            Int32.TryParse(savedIndex[0], out _lastItemIndexHandled);
+        }
+
+        int itemCounter = 0;
+        while (_session.Items.Any())
+        {
+            if (itemCounter <= _lastItemIndexHandled)
+            {
+                _session.Items.DequeueItem();
+                itemCounter++;
+                continue;
+            }
+                
+            ReceiveItem();
+            itemCounter++;
+        }
+            
+        Logger.Msg("All items caught up.");
+    }
+
+    // always sets up the service, so DeathLink can still be turned on later if the slot has it disabled
+    private void SetupDeathLink(string slotName)
+    {
+        _deathLinkFactory = new(slotName);
+        _deathLinkService = _session.CreateDeathLinkService();
+        _deathLinkService.OnDeathLinkReceived += deathLink => _pendingDeathLinks.Enqueue(deathLink);
+
+        if (_deathLinkEnabled)
+        {
+            SetDeathLink(true);
+        }
+    }
+    
+    public void SetDeathLink(bool enabled)
+    {
+        if (_connectionState != APConnectionState.Connected)
+        {
+            return;
+        }
+
+        _deathLinkEnabled = enabled;
+
+        if (enabled)
+        {
+            _deathLinkService.EnableDeathLink();
+            Logger.Msg("Death-Link enabled, watch for friendly fire.");
+            return;
+        }
+        _deathLinkService.DisableDeathLink();
+        Logger.Msg("Death-Link disabled.");
+    }
+    
+    public void Disconnect()
+    {
+        _session.Socket.DisconnectAsync().GetAwaiter().GetResult();
+        _connectionState = APConnectionState.Disconnected;
+        PendingRemoteDeathLink = false;
+        _pendingDeathLinks.Clear();
+        _messagePrinter =  null;
+        
+        Logger.Msg("Disconnected from Archipelago.");
+    }
+
+    public void SendLocationChecks(string[] locationNames)
+    {
+        if (_connectionState == APConnectionState.Connected)
+        {
+            Logger.Msg($"Trying to send {locationNames.Length} location checks to Archipelago");
+            long[] locationIDs = APNamesToIDs(locationNames);
+            
+            _session.Locations.CompleteLocationChecksAsync(locationIDs).ContinueWith(t =>
+                {
+                    if (t.IsFaulted || t.IsCanceled)
+                    {
+                        foreach (var locationName in locationNames)
+                        {
+                            EnqueueLocation(locationName);
+                        }
+                        
+                        Logger.Warning("Could not Send location checks.");
+                        Logger.Warning("Reason: " + (t.Exception?.InnerExceptions[0].Message ?? "canceled"));
+                    } else if (t.IsCompleted)
+                    {
+                        foreach (var locationName in locationNames)
+                        {
+                            Logger.Msg("Sent Location: " + locationName);
+                        }
+                    }
+                    
+                    CheckGoalCompletion();
+                }
+            );
+            
+            return;
+        }
+        
+        Logger.Warning("Client Not Connected to Archipelago");
+        foreach (var locationName in locationNames)
+        {
+            EnqueueLocation(locationName);
+        }   
+    }
+
+    private void EnqueueLocation(string locationName)
+    {
+        _pendingLocations.Enqueue(locationName);
+        FileUtil.Write(LocationsQueueFile, _pendingLocations);
+    }
+
+    private long[] APNamesToIDs(string[] names)
+    {
+        List<long> foundIds = new();
+        foreach (string name in names)
+        {
+            long id = _session.Locations.GetLocationIdFromName(GameName, name);
+            if (id == -1)
+            {
+                Logger.Warning("Could not find location ID for: " + name);
+                continue;
+            }
+            
+            foundIds.Add(id);
+        }
+        
+        return foundIds.ToArray();
+    }
+
+    public void ReceiveItem()
+    {
+        string itemName = GetApItemName(_session.Items.DequeueItem().ItemId);
+        IncreaseHandledItemIndex();
+        _pendingItemNames.Enqueue(itemName);
+    }
+
+    // DEBUG ONLY - injects an item as if it had just arrived from the server
+    public void DebugEnqueueItem(string apItemName)
+    {
+        _pendingItemNames.Enqueue(apItemName);
+    }
+
+    public void ProcessPendingItems()
+    {
+        while (_pendingItemNames.TryDequeue(out string itemName))
+        {
+            ItemReceived?.Invoke(itemName);
+        }
+    }
+
+    private void BuildGoalChecklist()
+    {
+        _neededChecksForGoal.Clear();
+        
+        switch (_goal)
+        {
+            case "mission_15":
+            {
+                _neededChecksForGoal.Add(DataHolders.Missions[14].APName);
+                break;
+            }
+            case "all_endings":
+            {
+                _neededChecksForGoal.Add("Mission 15: White Shells - E1 Bronze");
+                _neededChecksForGoal.Add("Mission 15: White Shells - E2 Bronze");
+                _neededChecksForGoal.Add("Mission 15: White Shells - E3 Bronze");
+                _neededChecksForGoal.Add("Mission 15: White Shells - E4 Bronze");
+                break;
+            }
+            case "all_medals":
+            {
+                IReadOnlyDictionary<string, string> medals = DataHolders.MedalLocationsByGameKey;
+                foreach ((_, string check) in medals)
+                {
+                    string medalLower = check.ToLowerInvariant();
+                    if (medalLower.EndsWith(_medalTier) && !medalLower.StartsWith("mission 15"))
+                    {
+                        _neededChecksForGoal.Add(check);
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    private void CheckGoalCompletion()
+    {
+        if (_sentGoal || _connectionState != APConnectionState.Connected)
+        {
+            return;
+        }
+
+        HashSet<long> sentChecks = new HashSet<long>(_session.Locations.AllLocationsChecked);
+        long[] required = APNamesToIDs(_neededChecksForGoal.ToArray());
+
+        if (required.Length == 0 || required.Length != _neededChecksForGoal.Count)
+        {
+            return;
+        }
+
+        if (!required.All(sentChecks.Contains))
+        {
+            return;
+        }
+        _session.SetGoalAchieved();
+        _sentGoal = true;
+        Logger.Msg("Goal achieved, congratulations!");
+    }
+
+    private void IncreaseHandledItemIndex()
+    {
+        lock (ItemIndexLock)
+        {
+            _lastItemIndexHandled++;
+            FileUtil.Write(ItemIndexFile, _lastItemIndexHandled.ToString());
+        }
+    }
+
+    public void ProcessPendingDeathLinks()
+    {
+        while (_pendingDeathLinks.TryDequeue(out DeathLink deathLink))
+        {
+            ReceiveDeathLink(deathLink);
+        }
+    }
+
+    public void SendDeathLink()
+    {
+        if (!_deathLinkEnabled || PendingRemoteDeathLink) return;
+        
+        DeathLink deathLink = _deathLinkFactory.CreateDeathLink();
+        _deathLinkFactory.AddOwnDLToHandledList(deathLink);
+        _deathLinkService.SendDeathLink(deathLink);
+        
+        Logger.Msg("DeathLink sent: " + deathLink.Cause);
+    }
+
+    public void ReceiveDeathLink(DeathLink deathLink)
+    {
+        if (!_deathLinkEnabled) return;
+        if (_deathLinkFactory.WasHandled(deathLink))
+        {
+            return;
+        }
+        
+        PendingRemoteDeathLink =  true;
+
+        if (
+            TutorialGuard.IsTutorial()
+        )
+        {
+            Logger.Msg("Saved from certain death by ... convenient timing. (DeathLink received while not in mission or doing mission 1 or 2)");
+            PendingRemoteDeathLink = false;
+            return;
+        }
+        
+        try
+        {
+            TeleprinterHelper.Print(
+                TeleprinterType.Primary,
+                Teleprinter.TeleprinterAlarmState.High,
+                "----------------------------",
+                "Your Allies have failed you.",
+                "----------------------------"
+            );
+            
+            TeleprinterHelper.Print(
+                TeleprinterType.Secondary,
+                Teleprinter.TeleprinterAlarmState.High,
+                "----------------------------",
+                deathLink.Source + " sent Death-Link:",
+                deathLink.Cause,
+                "----------------------------"
+            );
+            CounterBatteryTimer timer = CbHelper.GetOrSpawnCbtTimer();
+            
+            if (!timer.IsRunning)
+            {
+                timer.StartTimer();
+            }
+            timer.SetTime(5f);
+            Logger.Msg("DeathLink received: " + deathLink.Cause);
+        }
+        catch (System.Exception e)
+        {
+            Logger.Error(e.Message);
+            PendingRemoteDeathLink = false;
+        }
+    }
+
+    public string GetApItemName(long itemId)
+    {
+        return _session.Items.GetItemName(itemId);
+    }
+
+    public APConnectionState GetConnectionState()
+    {
+        return _connectionState;
+    }
+
+    public string GetLoginFailureReason()
+    {
+        return _loginFailureReason;
+    }
+
+    public void ProcessPendingAPMessages() => _messagePrinter?.Print();
+}

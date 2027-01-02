@@ -8,6 +8,7 @@ build.sh
 build_apworld.py
 loader.sh
 ap_server.sh
+send_items.py
 
 # dotnet build output
 bin/
